@@ -16,6 +16,8 @@
   const COVER = ["coverUrl", "coverRatio", "coverState", "coverCheckedAt", "coverWeak", "spineColor", "bandColor", "textColor",
     "category", "categoryCheckedAt"];
 
+  const SHELVES = "_shelves";               // your shelf names and order travel as one extra row beside the books
+
   let app = null;            // the functions index.html hands over in start()
   let client = null;
   let state = null;
@@ -381,7 +383,13 @@
     const serverNow = Date.parse(must(await client.rpc("server_time")));
     if (Number.isFinite(serverNow)) offset = serverNow - (sent + Date.now()) / 2;
 
-    const list = await fetchList();
+    const all = await fetchList();
+    const list = all.filter((r) => r.id !== SHELVES), shelvesRow = all.find((r) => r.id === SHELVES);
+    let cloudShelves = null;
+    if (shelvesRow && shelvesRow.updated_at !== state.shelvesV) {
+      const [row] = must(await client.from("books").select("id,data").in("id", [SHELVES]));
+      cloudShelves = row?.data?.shelves || {};
+    }
     const here = new Set(app.getBooks().map((b) => b.id));
     const unmatched = app.getBooks().some((b) => !state.books[b.id] && !app.isSample(b));
     const rows = await fetchRows(list.filter((r) => {
@@ -393,8 +401,29 @@
     if (state.user !== user) return;
     if (app.busy()) throw Object.assign(new Error("busy"), { busy: true });
     scan();
+    if (cloudShelves) { state.shelves = cloudShelves; state.shelvesV = shelvesRow.updated_at; }
+    if (state.shelves) {
+      const merged = app.mergeShelves(app.getShelves(), app.cleanShelves(state.shelves));
+      if (canon(merged) !== canon(app.getShelves())) app.setShelves(merged);
+    }
     // A row missing from the list is never treated as a removal. Only deleted_at is.
-    await push(user, mergeAll(list, rows));
+    const onServer = mergeAll(list, rows);
+    await pushShelves(user, shelvesRow);
+    await push(user, onServer);
+  }
+
+  async function pushShelves(user, row) {
+    const shelves = JSON.parse(JSON.stringify(app.getShelves()));
+    const touched = shelves.orderT || Object.values(shelves.items).some((s) => s.t);
+    if (row ? canon(shelves) === canon(state.shelves) : !touched) return;
+    const [saved] = must(row
+      ? await client.from("books").update({ data: { shelves } }).eq("user_id", user).eq("id", SHELVES).eq("updated_at", state.shelvesV).select("id,updated_at")
+      : await client.from("books").upsert([{ id: SHELVES, data: { shelves } }], { onConflict: "user_id,id", ignoreDuplicates: true }).select("id,updated_at"));
+    if (!saved) { again = true; return; }      // another device got there first: merge with it next round
+    if (state.user !== user) return;
+    state.shelves = shelves;
+    state.shelvesV = saved.updated_at;
+    persist();
   }
 
   /* ---------- 6. When to sync ---------- */
@@ -511,7 +540,7 @@
       else if (timer && hasSignIn() && !running) syncNow();     // leaving with unsent changes: send them now
     });
     window.addEventListener("storage", (e) => {                 // another tab saved
-      if (e.key === app.storageKey) app.reload();
+      if (e.key === app.storageKey || e.key === app.shelvesKey) app.reload();
       if (e.key === STATE_KEY) state = readState();
     });
 

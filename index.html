@@ -136,6 +136,17 @@
       box-shadow: 0 1px 3px rgba(15, 20, 25, 0.14);
     }
 
+    /* Pick one of any number of shelves */
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chips button { min-height: 38px; max-width: 100%; padding: 0 13px; border-radius: 19px; background: var(--well); color: var(--muted); font-size: 13px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chips button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+    .chips .new { background: none; box-shadow: inset 0 0 0 1px var(--field-line); }
+
+    .shelf-list { list-style: none; margin: 0 0 16px; padding: 0; }
+    .shelf-list li { display: flex; align-items: center; gap: 2px; padding: 4px 0; }
+    .shelf-list input { flex: 1; min-width: 0; margin-right: 6px; }
+    .shelf-list :disabled { opacity: 0.25; }
+
     /* ---------- Header ---------- */
     .topbar {
       display: flex;
@@ -172,19 +183,16 @@
     .progress-fill { height: 100%; background: var(--ink); transform-origin: left; transform: scaleX(0); transition: transform 0.3s ease-out; }
 
     /* ---------- Shelves ---------- */
-    /* The status you pick gets the full width on top. The others share the line below. */
-    .shelves { display: flex; flex-wrap: wrap; }
-    .shelf { flex: 0 0 50%; min-width: 0; margin-top: 18px; }
-    .shelf.top { flex-basis: 100%; }
-    .shelf.folded { flex-basis: 100%; margin-top: 26px; }
-    .shelves.solo .shelf:not(.top) { display: none; }
+    .bar { display: flex; justify-content: flex-end; gap: 4px; padding: 6px calc(var(--gutter) - 10px) 0; }
+    .bar .btn, .shelf-head .btn { min-height: 36px; font-size: 13px; padding: 0 10px; display: flex; align-items: center; gap: 5px; white-space: nowrap; color: var(--muted); }
+    .bar svg { width: 16px; height: 16px; }
+    .shelf { min-width: 0; margin-top: 22px; }
+    .bar + .shelves .shelf:first-child { margin-top: 2px; }
+    .shelf.below { display: none; }       /* an open book's details take the place of the shelves under it */
     .shelf-head { display: flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 calc(var(--gutter) - 10px) 0 var(--gutter); }
     .shelf h2 { font-size: 15px; font-weight: 700; margin-right: auto; white-space: nowrap; }
-    .shelf h2 button { font-weight: inherit; min-height: 40px; }
-    .shelf-head .btn { min-height: 36px; font-size: 13px; padding: 0 10px; display: flex; align-items: center; gap: 5px; white-space: nowrap; color: var(--muted); }
-    .shelf-head svg { width: 16px; height: 16px; }
-    @media (hover: hover) { .shelf h2 button:hover { text-decoration: underline; text-underline-offset: 4px; } }
-    .none { color: var(--muted); font-size: 14px; align-self: center; margin: auto 0; }
+    .shelf h2 { overflow: hidden; text-overflow: ellipsis; }
+    .none { color: var(--muted); font-size: 14px; padding: 0 var(--gutter) 6px; }
     .row {
       display: flex;
       align-items: flex-end;
@@ -193,11 +201,10 @@
       overflow-y: hidden;
       scrollbar-width: none;
       padding: 14px var(--gutter) 0;
-      min-height: calc(240px * var(--scale));
       scroll-padding: var(--gutter);
     }
     .row::-webkit-scrollbar { display: none; }
-    .row.wrap { flex-wrap: wrap; row-gap: 26px; overflow: visible; min-height: 0; }
+    .row.wrap { flex-wrap: wrap; row-gap: 26px; overflow: visible; }
     .covers .row { gap: 10px; }
     .covers .row.wrap { row-gap: 22px; }
 
@@ -250,7 +257,7 @@
     .spine i { flex: none; padding: 6px 0 calc(10px * var(--scale)); font: 500 calc(9.5px * var(--scale))/1.1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
     .spine .foot { flex: none; width: 100%; height: 20%; background: var(--band); overflow: hidden; }
     .spine .foot img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .spine .foot.art { height: 34%; }
+    .spine .foot.art { height: auto; aspect-ratio: var(--ratio); }   /* the whole cover, small */
 
     .face { position: absolute; inset: 0; opacity: 0; }
     .face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -310,7 +317,7 @@
     .detail h2 { font-size: 20px; line-height: 1.22; letter-spacing: -0.015em; text-wrap: balance; overflow-wrap: anywhere; outline: none; }
     .detail h3 { font-size: 15px; font-weight: 700; }
     .meta { color: var(--muted); font-size: 13px; margin-top: 3px; overflow-wrap: anywhere; }
-    .detail .segmented { margin-top: 16px; }
+    .detail .chips { margin-top: 16px; }
     .stars { display: flex; margin: 8px 0 12px -8px; }
     .stars button { width: 40px; height: 40px; font-size: 23px; line-height: 1; color: #b9bfc6; }
     .stars button.on { color: var(--star); }
@@ -343,11 +350,6 @@
       body.has-sheet { padding-bottom: 48px; }
     }
 
-    /* Shelves trading places */
-    ::view-transition-group(*) { animation-duration: 0.45s; animation-timing-function: var(--glide); }
-    ::view-transition-old(*), ::view-transition-new(*) { height: 100%; width: 100%; object-fit: none; object-position: left top; overflow: clip; animation-duration: 0.3s; }
-    @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; } }
-
     /* ---------- Dialogs, menu, toast ---------- */
     dialog {
       width: min(520px, 100vw);
@@ -373,18 +375,18 @@
     .results { margin-bottom: 8px; }
     .result { display: flex; width: 100%; gap: 12px; align-items: center; text-align: left; padding: 8px 0; border-top: 1px solid var(--line); }
     .result .thumb { width: 36px; height: 54px; background: var(--well); flex: none; border-radius: 2px; overflow: hidden; }
-    .result img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .result img { width: 100%; height: 100%; object-fit: contain; display: block; }
     .result span { min-width: 0; }
     .result strong, .result small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .result small { font-size: 13px; color: var(--muted); }
 
     .pick { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 16px; align-items: start; }
     .preview { width: 104px; aspect-ratio: 2/3; border-radius: 2px; overflow: hidden; background: var(--well); display: grid; place-items: center; text-align: center; font-size: 12px; color: var(--muted); padding: 0; }
-    .preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .preview img { width: 100%; height: 100%; object-fit: contain; display: block; }
     .pick .btn { width: 104px; margin-top: 8px; padding: 0; font-size: 13px; min-height: 36px; }
     .cover-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 12px; margin-bottom: 16px; }
     .cover-options button { aspect-ratio: 2/3; background: var(--well); border-radius: 2px; overflow: hidden; }
-    .cover-options img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cover-options img { width: 100%; height: 100%; object-fit: contain; display: block; }
     .url-line { display: flex; gap: 8px; }
     .url-line input { flex: 1; min-width: 0; }
 
@@ -462,6 +464,10 @@
         <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
       </div>
     </header>
+    <div class="bar" id="bar">
+      <button class="btn quiet" id="shelvesBtn" type="button">Edit shelves</button>
+      <button class="btn quiet" id="sortBtn" type="button" popovertarget="sortMenu"></button>
+    </div>
     <div class="shelves" id="shelves"></div>
 
     <section class="detail" id="detail" aria-labelledby="detailTitle" hidden>
@@ -477,7 +483,7 @@
             <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
           </button>
         </div>
-        <div class="segmented" id="detailStatus" role="group" aria-label="Reading status"></div>
+        <div class="chips" id="detailStatus" role="group" aria-label="Shelf"></div>
         <div class="detail-row">
           <div class="stars" id="stars" role="group" aria-label="Rating"></div>
           <select id="detailCategory" aria-label="Category"></select>
@@ -536,7 +542,7 @@
           <div><label for="fAuthor">Author</label><input id="fAuthor" required /></div>
         </div>
       </div>
-      <div id="fStatusWrap"><span class="label">Shelf</span><div class="segmented" id="fStatus" role="group" aria-label="Shelf"></div></div>
+      <div id="fStatusWrap"><span class="label">Shelf</span><div class="chips" id="fStatus" role="group" aria-label="Shelf"></div></div>
       <div><label for="fCategory">Category</label><select id="fCategory"></select></div>
       <div class="grid-2">
         <div><label for="fHeight">Size</label>
@@ -572,6 +578,22 @@
     <input type="file" id="coverFile" accept="image/*" hidden />
   </dialog>
 
+  <dialog id="shelvesDialog" aria-labelledby="shelvesDialogTitle">
+    <div class="dialog-head">
+      <h2 id="shelvesDialogTitle">Edit shelves</h2>
+      <button class="btn quiet" type="button" data-close>Close</button>
+    </div>
+    <p class="hint" id="shelvesHint">Your shelves appear in this order everywhere.</p>
+    <ol class="shelf-list" id="shelfList"></ol>
+    <form id="newShelfForm">
+      <label for="newShelf">New shelf</label>
+      <div class="url-line">
+        <input id="newShelf" maxlength="40" autocomplete="off" placeholder="Books for vacation" required />
+        <button class="btn primary" type="submit">Add shelf</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="syncDialog" aria-labelledby="syncDialogTitle">
     <div class="dialog-head">
       <h2 id="syncDialogTitle">Sync devices</h2>
@@ -601,11 +623,13 @@
        ===================================================================== */
     const STORAGE_KEY = "spine_note_shelf_v1";   // the app's old name. Don't change it: your saved books live under this key
     const PREFS_KEY = "spine_note_prefs_v1";
+    const SHELVES_KEY = "long_shelf_shelves_v1";
     const $ = (id) => document.getElementById(id);
 
+    // The shelves everyone starts with, in order. Shelves you add are saved next to your books.
     const STATUSES = [
-      { id: "reading", label: "Reading" },
       { id: "queued", label: "To read" },
+      { id: "reading", label: "Reading" },
       { id: "finished", label: "Read" },
       { id: "dnf", label: "Did not finish" }
     ];
@@ -696,13 +720,11 @@
       (SAMPLE_FINGERPRINT[b.id] || []).includes(`${b.status} ${b.rating} ${b.notes.length}`);
 
     let books = loadBooks();
-    let prefs = Object.assign({ view: "spines", filter: "all", sort: "added", order: [] }, readJson(PREFS_KEY));
+    let shelfData = cleanShelves(readJson(SHELVES_KEY));
+    let prefs = Object.assign({ view: "spines", filter: "all", sort: "added" }, readJson(PREFS_KEY));
     if (!CATEGORIES.some((c) => c.id === prefs.filter)) prefs.filter = "all";
     if (!["added", "title", "author", "rating", "color"].includes(prefs.sort)) prefs.sort = "added";
-    // The first status is the big shelf on top, the next two share a line, the last is folded.
-    const HOME_ORDER = ["queued", "reading", "finished", "dnf"];
-    if ([...prefs.order].sort().join() !== [...HOME_ORDER].sort().join()) prefs.order = HOME_ORDER;
-    let showAll = false;
+    const expanded = new Set();     // shelves showing all their books
     let query = "";
     let openId = null;
 
@@ -725,7 +747,7 @@
         coverUrl: /^(https:\/\/|data:image\/)/i.test(url) ? url : "",
         pageCount: Number(b.pageCount) || 260,
         height: Math.min(230, Math.max(160, Number(b.height) || 198)),
-        status: STATUSES.some((s) => s.id === b.status) ? b.status : "queued",
+        status: /^[\w-]{1,80}$/.test(b.status || "") ? b.status : "queued",
         category: CATEGORIES.some((c) => c.id === b.category) ? b.category : "",
         rating: Math.max(0, Math.min(5, Number(b.rating) || 0)),
         notes: (Array.isArray(b.notes) ? b.notes : []).filter((n) => n && n.text)
@@ -734,6 +756,31 @@
       book.bandColor = hex(b.bandColor, tone[1]);
       book.textColor = readableOn(book.spineColor);
       return book;
+    }
+
+    /* Shelves. Each one remembers when it last changed (t), so two devices can compare notes:
+       { items: { id: { label, t, gone } }, order: [id, ...], orderT } */
+    function cleanShelves(raw) {
+      const items = {};
+      for (const s of STATUSES) items[s.id] = { label: s.label, t: 0 };
+      for (const [id, s] of Object.entries(raw?.items || {})) {
+        if (!/^[\w-]{1,80}$/.test(id) || !s?.label) continue;
+        items[id] = { label: String(s.label).slice(0, 40), t: Number(s.t) || 0 };
+        if (s.gone && !STATUSES.some((b) => b.id === id)) items[id].gone = true;
+      }
+      const order = [...new Set([...(Array.isArray(raw?.order) ? raw.order : []), ...Object.keys(items)])].filter((id) => Object.hasOwn(items, id));
+      return { items, order, orderT: Number(raw?.orderT) || 0 };
+    }
+    // Shelf by shelf, the newest change wins. A shelf only one side has is always kept.
+    function mergeShelves(mine, theirs) {
+      const items = { ...mine.items };
+      for (const [id, s] of Object.entries(theirs.items)) if (!items[id] || s.t >= items[id].t) items[id] = s;
+      const [first, second] = theirs.orderT >= mine.orderT ? [theirs, mine] : [mine, theirs];
+      return cleanShelves({ items, order: [...first.order, ...second.order], orderT: first.orderT });
+    }
+    function storeShelves(next) {
+      shelfData = next;
+      try { localStorage.setItem(SHELVES_KEY, JSON.stringify(next)); } catch { /* saveBooks reports full storage */ }
     }
 
     function loadBooks() {
@@ -748,6 +795,24 @@
         toast("This browser is out of storage, so that change wasn't saved. Export a backup.");
       }
       window.LongShelfSync?.changed();
+    }
+    function saveShelves() {
+      storeShelves(cleanShelves(shelfData));
+      window.LongShelfSync?.changed();
+      refresh();
+    }
+    const shelfList = () => shelfData.order.filter((id) => !shelfData.items[id].gone).map((id) => ({ id, label: shelfData.items[id].label }));
+    // A book whose shelf was deleted on another device waits under To read.
+    function shelfOf(book) {
+      const s = shelfData.items[book.status];
+      return s && !s.gone ? book.status : "queued";
+    }
+    function addShelf(label, id = makeId()) {
+      shelfData.items[id] = { label, t: Date.now() };
+      if (!shelfData.order.includes(id)) shelfData.order.push(id);
+      shelfData.orderT = Date.now();
+      saveShelves();
+      return id;
     }
     function savePrefs() {
       try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* only a preference */ }
@@ -949,7 +1014,7 @@
         const img = await loadImage(sized(url, "M"));
         colors = { coverRatio: +(img.naturalWidth / img.naturalHeight).toFixed(3) };
         const { looksBlank, ...tones } = pickColors(img);
-        blank = looksBlank;
+        blank = looksBlank || colors.coverRatio > 0.92;     // square means an audiobook: look for the real cover
         Object.assign(colors, tones);
       } catch (err) {
         await loadImage(url, false);   // host blocks color reading; the cover itself may still work
@@ -1155,23 +1220,26 @@
       if (query || prefs.filter === "missing") {
         // Search results and books without covers: one plain list, whatever their status
         const found = query ? list : list.filter(inFilter);
-        shelves.replaceChildren(found.length ? shelf("found", query ? "Results" : "Books without covers", found, { top: true, wrap: true }) : emptyState());
+        shelves.replaceChildren(found.length ? shelf("found", query ? "Results" : "Books without covers", found, true) : emptyState());
       } else if (!books.length) {
         shelves.replaceChildren(emptyState());
       } else {
         const here = list.filter(inFilter);
-        shelves.replaceChildren(...prefs.order.map((id, i) => {
-          const group = here.filter((b) => b.status === id);
-          if (i === 3 && !group.length) return null;
-          return shelf(id, STATUSES.find((s) => s.id === id).label, group, { top: i === 0, wrap: i === 0 && showAll, folded: i === 3 });
+        shelves.replaceChildren(...shelfList().map(({ id, label }) => {
+          const group = here.filter((b) => shelfOf(b) === id);
+          if (!group.length && (id === "dnf" || prefs.filter !== "all")) return null;
+          return shelf(id, label, group, expanded.has(id));
         }).filter(Boolean));
       }
       shelves.querySelectorAll(".shelf").forEach((n) => {
-        const row = n.querySelector(".row");
+        const row = n.querySelector(".row"), more = n.querySelector(".more");
         if (row) row.scrollLeft = spots.get(n.dataset.shelf) || 0;
-        const more = n.querySelector(".more");
-        if (more && !showAll) more.hidden = row.scrollWidth <= row.clientWidth + 1;
+        if (more && !expanded.has(n.dataset.shelf)) more.hidden = row.scrollWidth <= row.clientWidth + 1;
       });
+      $("bar").hidden = !books.length;
+      $("sortBtn").innerHTML = ICON_SORT;
+      $("sortBtn").append(SORTS.find(([k]) => k === prefs.sort)[1]);
+      $("sortBtn").setAttribute("aria-label", `Sorted by ${$("sortBtn").textContent}. Change`);
       placeDetail();
     }
 
@@ -1201,65 +1269,116 @@
       $("tabs").scrollLeft = spot;
     }
 
-    function shelf(id, label, list, { top, wrap, folded }) {
-      const node = el("section", `shelf${top ? " top" : ""}${folded ? " folded" : ""}`);
+    function shelf(id, label, list, wrap) {
+      const node = el("section", "shelf");
       node.dataset.shelf = id;
-      const head = el("div", "shelf-head"), h = el("h2");
-      if (top) h.append(label);
-      else {
-        const b = el("button", "", label);
-        b.type = "button";
-        b.title = `Move ${label} to the top`;
-        b.onclick = () => promote(id);
-        h.append(b);
-      }
-      (h.firstElementChild || h).append(el("span", "count", list.length));
+      const head = el("div", "shelf-head"), h = el("h2", "", label);
+      h.append(el("span", "count", list.length));
       head.append(h);
-      if (top && list.length > 1) {
-        if (id !== "found") {
-          const more = el("button", "btn quiet more", showAll ? "Show less" : "Show all");
-          more.type = "button";
-          more.onclick = () => { closeDetail(false); showAll = !showAll; render(); $("shelves").querySelector(".more").focus(); };
-          head.append(more);
-        }
-        const sort = el("button", "btn quiet");
-        sort.type = "button";
-        sort.id = "sortBtn";
-        sort.setAttribute("popovertarget", "sortMenu");
-        sort.innerHTML = ICON_SORT;
-        sort.append(SORTS.find(([k]) => k === prefs.sort)[1]);
-        sort.setAttribute("aria-label", `Sorted by ${sort.textContent}. Change`);
-        head.append(sort);
-      }
       node.append(head);
-      if (!folded) {
-        const row = el("div", "row" + (wrap ? " wrap" : ""));
-        row.append(...(list.length ? list.map(bookButton) : [el("p", "none", "No books here yet")]));
-        node.append(row);
+      if (!list.length) {
+        node.append(el("p", "none", "No books here yet"));
+        return node;
       }
+      if (id !== "found") {
+        const more = el("button", "btn quiet more", wrap ? "Show less" : "Show all");
+        more.type = "button";
+        more.setAttribute("aria-label", `${more.textContent}: ${label}`);
+        more.onclick = () => {
+          closeDetail(false);
+          if (!expanded.delete(id)) expanded.add(id);
+          render();
+          const now = $("shelves").querySelector(`[data-shelf="${id}"]`);
+          now.querySelector(".more").focus({ preventScroll: true });
+          if (now.getBoundingClientRect().top < 0) now.scrollIntoView();
+        };
+        head.append(more);
+      }
+      const row = el("div", "row" + (wrap ? " wrap" : ""));
+      row.append(...list.map(bookButton));
+      node.append(row);
       return node;
     }
 
-    // Swap a lower shelf with the one on top.
-    async function promote(id) {
-      closeDetail(false);
-      const order = [...prefs.order], from = order.indexOf(id);
-      [order[0], order[from]] = [order[from], order[0]];
-      const change = () => {
-        prefs.order = order;
-        showAll = false;
-        savePrefs();
-        render();
-        const row = $("shelves").querySelector(".top .row");
-        if (row) row.scrollLeft = 0;
-      };
-      if (document.startViewTransition && !lessMotion()) {
-        const name = (on) => $("shelves").querySelectorAll(".shelf").forEach((n) => { n.style.viewTransitionName = on ? `shelf-${n.dataset.shelf}` : ""; });
-        name(true);
-        await document.startViewTransition(() => { change(); name(true); }).finished.catch(() => {});
-        name(false);
-      } else change();
-      window.scrollTo({ top: 0, behavior: lessMotion() ? "auto" : "smooth" });
+    // The same shelf buttons in a book's details and in Add book.
+    function fillShelfPicker(box, current, onPick) {
+      box.replaceChildren(...shelfList().map((s) => {
+        const b = el("button", "", s.label);
+        b.type = "button";
+        b.setAttribute("aria-pressed", String(s.id === current));
+        b.onclick = () => { onPick(s.id); box.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true }); };
+        return b;
+      }));
+      const add = el("button", "new", "New shelf");
+      add.type = "button";
+      add.onclick = () => openShelves(onPick);
+      box.append(add);
+    }
+
+    let onNewShelf = null;       // set when the new shelf is for one book
+    function openShelves(forBook = null) {
+      onNewShelf = forBook;
+      $("shelvesDialogTitle").textContent = forBook ? "New shelf" : "Edit shelves";
+      $("shelfList").hidden = $("shelvesHint").hidden = Boolean(forBook);
+      $("newShelf").value = "";
+      fillShelfList();
+      $("shelvesDialog").showModal();
+      if (forBook) $("newShelf").focus();
+    }
+
+    const ICON = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+    function fillShelfList() {
+      const list = shelfList();
+      $("shelfList").replaceChildren(...list.map((s, i) => {
+        const li = el("li"), name = el("input");
+        name.value = s.label;
+        name.maxLength = 40;
+        name.setAttribute("aria-label", `Name of ${s.label}`);
+        name.onchange = () => {
+          const label = name.value.trim();
+          if (!label) { name.value = s.label; return; }
+          Object.assign(shelfData.items[s.id], { label, t: Date.now() });
+          saveShelves();
+          fillShelfList();
+        };
+        const button = (label, path, act) => {
+          const b = el("button", "icon-btn");
+          b.type = "button";
+          b.innerHTML = ICON(path);
+          b.setAttribute("aria-label", label);
+          b.onclick = act;
+          return b;
+        };
+        const move = (step) => () => {
+          const order = list.map((x) => x.id);
+          [order[i], order[i + step]] = [order[i + step], order[i]];
+          shelfData.order = [...order, ...shelfData.order];     // cleanShelves drops the repeats
+          shelfData.orderT = Date.now();
+          saveShelves();
+          fillShelfList();
+          const row = $("shelfList").children[i + step].querySelectorAll("button");
+          (row[step < 0 ? 0 : 1].disabled ? row[step < 0 ? 1 : 0] : row[step < 0 ? 0 : 1]).focus();
+        };
+        const up = button(`Move ${s.label} up`, "m6 14 6-6 6 6", move(-1)), down = button(`Move ${s.label} down`, "m6 10 6 6 6-6", move(1));
+        up.disabled = i === 0;
+        down.disabled = i === list.length - 1;
+        li.append(name, up, down);
+        const own = !STATUSES.some((b) => b.id === s.id);
+        const remove = button(`Delete ${s.label}`, "M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12", () => deleteShelf(s));
+        if (!own) remove.style.visibility = "hidden";           // the four starting shelves stay
+        li.append(remove);
+        return li;
+      }));
+    }
+
+    function deleteShelf(s) {
+      const held = books.filter((b) => b.status === s.id);
+      if (held.length && !confirm(`Delete “${s.label}”? Its ${plural(held.length, "book")} will move to ${shelfData.items.queued.label}.`)) return;
+      held.forEach((b) => { b.status = "queued"; });
+      if (held.length) saveBooks();
+      Object.assign(shelfData.items[s.id], { gone: true, t: Date.now() });
+      saveShelves();
+      fillShelfList();
     }
 
     function emptyState() {
@@ -1292,11 +1411,12 @@
       const height = book.height + (h % 13) - 6;     // real shelves are never perfectly level
       const width = Math.round(Math.max(17, Math.min(46, 11 + book.pageCount * 0.052)));
       const title = mainTitle(book.title);
+      const ratio = Math.max(0.5, Math.min(1.1, hasCover(book) && book.coverRatio || 0.66));
       const art = hasCover(book) && h % 3 === 0 && title.length <= 20;
       const foot = art || (h % 3 === 1 && title.length <= 28);
 
       // Fit the title: one line beside the author, then without the author, then two lines.
-      const space = height * (art ? 0.66 : foot ? 0.8 : 1) - 18;
+      const space = (art ? height - width / ratio : height * (foot ? 0.8 : 1)) - 18;
       const surname = book.author.split(" ").pop();
       const fit = (room, lines) => Math.min(21, (width * 0.6) / (lines === 2 ? 1.5 : 1), (room * lines * (lines === 2 ? 0.72 : 1)) / (title.length * 0.56));
       const withAuthor = fit(space - surname.length * 6 - 14, 1), alone = fit(space, 1), double = fit(space, 2);
@@ -1304,7 +1424,7 @@
       const twoLines = !showAuthor && double > alone;
       const size = Math.max(8.5, showAuthor ? withAuthor : Math.max(alone, double));
 
-      node.style.cssText = `--h:${height};--w:${width};--ratio:${Math.max(0.58, Math.min(0.85, hasCover(book) && book.coverRatio || 0.66))};--fs:${size.toFixed(1)};--spine:${book.spineColor};--spine-ink:${book.textColor};--band:${book.bandColor}`;
+      node.style.cssText = `--h:${height};--w:${width};--ratio:${ratio};--fs:${size.toFixed(1)};--spine:${book.spineColor};--spine-ink:${book.textColor};--band:${book.bandColor}`;
       node.setAttribute("aria-label", `${book.title} by ${book.author}`);
       node.classList.toggle("open", book.id === openId);
 
@@ -1348,6 +1468,10 @@
       img.loading = book.id === openId ? "eager" : "lazy";
       img.decoding = "async";
       img.crossOrigin = "anonymous";
+      img.onload = () => {        // trust the picture's real shape over the saved one, so nothing is trimmed
+        const node = img.closest(".face")?.parentNode, real = Math.max(0.5, Math.min(1.1, img.naturalWidth / img.naturalHeight));
+        if (node && Math.abs(real - Number(node.style.getPropertyValue("--ratio"))) > 0.015) node.style.setProperty("--ratio", real.toFixed(3));
+      };
       img.onerror = () => {
         if (img.crossOrigin !== null) { img.removeAttribute("crossorigin"); img.src = book.coverUrl; }
         else { img.remove(); onFail(); }
@@ -1365,7 +1489,7 @@
     function setFilter(id) {
       closeDetail(false);
       prefs.filter = id;
-      showAll = false;
+      expanded.clear();
       query = $("filterText").value = "";
       savePrefs();
       render();
@@ -1411,7 +1535,11 @@
       const sheet = Boolean(openId) && (!row || row.classList.contains("wrap"));
       $("detail").classList.toggle("sheet", sheet);
       document.body.classList.toggle("has-sheet", sheet);
-      $("shelves").classList.toggle("solo", Boolean(openId) && !sheet && Boolean(node.closest(".top")));
+      let below = false;
+      for (const n of $("shelves").children) {
+        n.classList.toggle("below", below);
+        if (openId && !sheet && n.contains(node)) below = true;
+      }
       $("detail").style.minHeight = openId && !sheet ? `${innerHeight - node.closest(".shelf").offsetHeight - 24}px` : "";
       if (sheet && node) {                   // keep a floating cover on screen
         const box = node.getBoundingClientRect(), half = coverWidth(node) / 2, mid = box.left + box.width / 2;
@@ -1456,8 +1584,10 @@
       if (wrapped) {
         const floor = innerWidth < 800 ? innerHeight * 0.48 : innerHeight;
         if (box.top < 12 || box.bottom > floor - 12) movePage(top - Math.max(16, (floor - box.height) / 2));
-      } else if (!node.closest(".top")) movePage(top - 8);
-      else if (box.top < 0) movePage(top - 8);
+      } else {
+        const shelfBox = node.closest(".shelf").getBoundingClientRect();
+        if (shelfBox.top < 0 || shelfBox.bottom > innerHeight * 0.62) movePage(top - 8);
+      }
     }
     function movePage(to, then) {
       const from = window.scrollY, began = performance.now(), ticket = ++pageMove;
@@ -1474,7 +1604,7 @@
     function closeDetail(settle = true) {
       if (!openId) return;
       const node = bookNode(openId), detail = $("detail"), from = node?.getBoundingClientRect();
-      const wasSheet = detail.classList.contains("sheet"), wasTop = Boolean(node?.closest(".top"));
+      const wasSheet = detail.classList.contains("sheet");
       openId = null;
       pageMove++;
       node?.classList.remove("open");
@@ -1486,7 +1616,7 @@
       };
       if (!settle || !node) { finish(); shelfIsStale = false; return; }
       node.focus({ preventScroll: true });
-      if (wasSheet || wasTop) finish();
+      if (wasSheet || Math.abs(window.scrollY - homeScroll) < 2) finish();
       else { detail.classList.add("closing"); movePage(homeScroll, finish); }
       glide(node, from, false);
       if (shelfIsStale) setTimeout(() => { if (shelfIsStale && !openId) { shelfIsStale = false; render(); } }, lessMotion() ? 0 : 600);
@@ -1499,19 +1629,12 @@
       $("detailMeta").textContent = [`${book.pageCount} pages`, book.publisher, book.isbn && `ISBN ${book.isbn}`].filter(Boolean).join(", ");
       $("changeCoverBtn").textContent = hasCover(book) ? "Change cover" : "Add cover";
 
-      $("detailStatus").replaceChildren(...STATUSES.map((s) => {
-        const b = el("button", "", s.label);
-        b.type = "button";
-        b.setAttribute("aria-pressed", String(s.id === book.status));
-        b.onclick = () => {
-          book.status = s.id;
-          saveBooks();
-          shelfIsStale = true;
-          fillDetail(book);
-          $("detailStatus").querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
-        };
-        return b;
-      }));
+      fillShelfPicker($("detailStatus"), shelfOf(book), (id) => {
+        book.status = id;
+        saveBooks();
+        shelfIsStale = true;
+        fillDetail(book);
+      });
 
       $("stars").replaceChildren(...[1, 2, 3, 4, 5].map((n) => {
         const b = el("button", n <= book.rating ? "on" : "", n <= book.rating ? "★" : "☆");
@@ -1605,12 +1728,12 @@
       $("fCategory").value = book.category || "";
       const h = book.height || 198;
       $("fHeight").value = String(h <= 190 ? 182 : h >= 206 ? 214 : 198);
-      setFormStatus(prefs.order[0]);
+      setFormStatus("queued");
       setPreview(book.id ? (hasCover(book) ? book.coverUrl : "") : book.coverUrl || "");
     }
     function setFormStatus(id) {
       formStatus = id;
-      [...$("fStatus").children].forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.id === id)));
+      fillShelfPicker($("fStatus"), id, setFormStatus);
     }
     function setPreview(url) {
       pickedCover = url;
@@ -1808,6 +1931,18 @@
     const SHELF_MAP = { "currently-reading": "reading", read: "finished", "did-not-finish": "dnf", dnf: "dnf", abandoned: "dnf" };
     const stripHtml = (s) => s.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").trim();
 
+    // Shelves you made on Goodreads come along too. The id comes from the name, so two devices agree on it.
+    function shelfFromGoodreads(name) {
+      if (!name || name === "to-read") return "queued";
+      if (SHELF_MAP[name]) return SHELF_MAP[name];
+      const id = `gr-${name.replace(/[^\w-]+/g, "-")}`.slice(0, 80);
+      if (!shelfData.items[id] || shelfData.items[id].gone) {
+        const label = name.replace(/-/g, " ").trim().slice(0, 40) || "Goodreads shelf";
+        addShelf(label[0].toUpperCase() + label.slice(1), id);
+      }
+      return id;
+    }
+
     function importGoodreads(text) {
       const rows = parseCsv(text.replace(/^\uFEFF/, ""));
       const headers = (rows[0] || []).map((h) => h.trim().toLowerCase());
@@ -1827,7 +1962,7 @@
         const title = raw.replace(/\s*\([^()]*#\d+[^()]*\)\s*$/, "").trim() || raw;
         const author = col("author") || "Unknown author";
         const isbn = cleanIsbn(col("isbn13")) || cleanIsbn(col("isbn"));
-        const status = SHELF_MAP[col("exclusive shelf").toLowerCase()] || "queued";
+        const status = shelfFromGoodreads(col("exclusive shelf").toLowerCase());
         const existing = byIsbn.get(isbn) || byKey.get(keyOf(title, author));
         if (existing) {
           // The old importer filed "did not finish" under "to read". Put those right.
@@ -1860,9 +1995,10 @@
         let message;
         if (/\.csv$/i.test(file.name) || file.type === "text/csv") message = importGoodreads(text);
         else {
-          const data = JSON.parse(text);
+          const file = JSON.parse(text), data = Array.isArray(file) ? file : file?.books;   // older backups were only the books
           if (!Array.isArray(data) || !data.every((b) => b && b.title)) throw new Error("not a backup");
           books = data.map(cleanBook);
+          if (file.shelves) storeShelves(mergeShelves(shelfData, cleanShelves(file.shelves)));
           message = `Replaced your shelf with ${plural(books.length, "book")} from the backup.`;
         }
         closeDetail(false);
@@ -1878,7 +2014,7 @@
     }
 
     function exportBackup() {
-      const url = URL.createObjectURL(new Blob([JSON.stringify(books, null, 2)], { type: "application/json" }));
+      const url = URL.createObjectURL(new Blob([JSON.stringify({ books, shelves: shelfData }, null, 2)], { type: "application/json" }));
       const a = el("a");
       a.href = url;
       a.download = "long-shelf-backup.json";
@@ -1920,9 +2056,8 @@
         prefs.sort = key;
         savePrefs();
         render();
-        const row = $("shelves").querySelector(".top .row");
-        if (row) row.scrollLeft = 0;
-        $("sortBtn")?.focus();
+        $("shelves").querySelectorAll(".row").forEach((row) => { row.scrollLeft = 0; });
+        $("sortBtn").focus();
       };
       $("sortMenu").append(b);
     });
@@ -1937,6 +2072,16 @@
     });
     $("menu").addEventListener("click", () => $("menu").hidePopover());
     $("addBtn").onclick = () => openBookDialog();
+    $("shelvesBtn").onclick = () => { closeDetail(false); openShelves(); };
+    $("newShelfForm").onsubmit = (e) => {
+      e.preventDefault();
+      const label = $("newShelf").value.trim();
+      if (!label) return;
+      const id = addShelf(label);
+      $("newShelf").value = "";
+      if (onNewShelf) { $("shelvesDialog").close(); onNewShelf(id); }
+      else fillShelfList();
+    };
     $("importBtn").onclick = () => $("importInput").click();
     $("exportBtn").onclick = exportBackup;
     $("findCoversBtn").onclick = () => findCovers(true);
@@ -1978,13 +2123,6 @@
         if (e.target === d && downOnBackdrop && outside) d.close();
       };
     });
-    $("fStatus").append(...STATUSES.map((s) => {
-      const b = el("button", "", s.label);
-      b.type = "button";
-      b.dataset.id = s.id;
-      b.onclick = () => setFormStatus(s.id);
-      return b;
-    }));
     [["fCategory", "Find it for me"], ["detailCategory", "No category"]].forEach(([id, blank]) => {
       $(id).append(new Option(blank, ""), ...CATEGORIES.map((c) => new Option(c.label, c.id)));
     });
@@ -2054,7 +2192,12 @@
         refresh();
         document.querySelectorAll(".row").forEach((row, i) => { row.scrollLeft = scroll[i] || 0; });
       },
-      reload() { books = loadBooks(); refresh(); },
+      reload() { books = loadBooks(); shelfData = cleanShelves(readJson(SHELVES_KEY)); refresh(); },
+      shelvesKey: SHELVES_KEY,
+      getShelves: () => shelfData,
+      setShelves(next) { storeShelves(next); refresh(); },
+      cleanShelves,
+      mergeShelves,
       clean: cleanBook,
       isSample: isUntouchedSample,
       // Hold off while a dialog is open or Undo is on offer: Undo puts the whole shelf back.
