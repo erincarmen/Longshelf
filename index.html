@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#f3efe6" />
+  <title>Spine Note</title>
+  <style>
+    :root {
+      --bg: #f3efe6;
+      --surface: #fbf9f4;
+      --ink: #221f1a;
+      --muted: #6f675b;
+      --line: #ddd5c7;
+      --plank: #d8ccb8;
+      --plank-shadow: rgba(54, 42, 26, 0.16);
+      --accent: #2c4a3e;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100dvh;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+    }
+
+    .app {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .sub {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-left: 8px;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button, .file-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #f7f4ed;
+    }
+
+    button.danger {
+      color: #8c2f27;
+      border-color: #e2c4bf;
+    }
+
+    button:active { transform: translateY(1px); }
+
+    .filters {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 18px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .chip {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+    }
+
+    .chip.active {
+      background: var(--surface);
+      border-color: var(--line);
+      color: var(--ink);
+    }
+
+    .shelf-row {
+      margin-bottom: 26px;
+    }
+
+    .spines {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      padding: 12px 12px 0;
+      min-height: 224px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .spines::-webkit-scrollbar { display: none; }
+
+    .plank {
+      height: 12px;
+      border-radius: 3px;
+      background: linear-gradient(180deg, #e5dac7 0%, var(--plank) 55%, #c5b69f 100%);
+      box-shadow: 0 7px 14px -4px var(--plank-shadow);
+    }
+
+    .spine {
+      position: relative;
+      flex: 0 0 auto;
+      border: 0;
+      border-radius: 3px 3px 1px 1px;
+      padding: 12px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+      background-image: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.16) 0%,
+        rgba(255, 255, 255, 0.03) 20%,
+        rgba(0, 0, 0, 0) 55%,
+        rgba(0, 0, 0, 0.22) 100%
+      );
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 1px 0 3px rgba(0, 0, 0, 0.14);
+    }
+
+    .spine::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 14px;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .spine:hover, .spine:focus-visible {
+      transform: translateY(-6px);
+      outline: none;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 8px 16px rgba(0, 0, 0, 0.16);
+    }
+
+    .spine-title {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 0.78rem;
+      line-height: 1.05;
+      letter-spacing: 0.01em;
+      max-height: 145px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .spine-author {
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+      font-size: 0.62rem;
+      opacity: 0.78;
+      max-height: 52px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-bottom: 10px;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 0.9rem;
+      padding: 48px 16px;
+      text-align: center;
+      border: 1px dashed var(--line);
+      border-radius: 12px;
+    }
+
+    dialog {
+      width: min(520px, 100vw);
+      max-width: 100vw;
+      margin: auto auto 0;
+      border: 1px solid var(--line);
+      border-radius: 18px 18px 0 0;
+      background: var(--surface);
+      color: var(--ink);
+      padding: 20px 18px max(24px, env(safe-area-inset-bottom));
+      box-shadow: 0 -12px 36px rgba(25, 20, 12, 0.2);
+    }
+
+    @media (min-width: 600px) {
+      dialog {
+        margin: auto;
+        border-radius: 16px;
+      }
+    }
+
+    dialog::backdrop {
+      background: rgba(24, 20, 14, 0.42);
+      backdrop-filter: blur(2px);
+    }
+
+    .sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .sheet-head h2 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.2rem;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 0.84rem;
+      margin-top: 3px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: #fffdf9;
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font: inherit;
+      font-size: 0.9rem;
+    }
+
+    textarea { min-height: 68px; resize: vertical; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .field { margin-bottom: 10px; }
+
+    .swatches {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      padding: 0;
+      border: 2px solid transparent;
+    }
+
+    .swatch.selected {
+      border-color: var(--ink);
+      box-shadow: 0 0 0 2px var(--surface) inset;
+    }
+
+    .stars {
+      display: flex;
+      gap: 4px;
+      margin: 4px 0 14px;
+    }
+
+    .star {
+      border: 0;
+      background: transparent;
+      padding: 2px 4px;
+      font-size: 1.25rem;
+      color: #cbc1b1;
+    }
+
+    .star.on { color: #b57b2a; }
+
+    .note-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 14px 0 0;
+      max-height: 210px;
+      overflow-y: auto;
+    }
+
+    .note-card {
+      border: 1px solid var(--line);
+      background: #fffdf9;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 0.88rem;
+    }
+
+    .note-page {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .row-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div>
+        <h1>Spine Note<span class="sub" id="countLabel"></span></h1>
+      </div>
+      <div class="toolbar">
+        <button class="primary" id="openAddBtn" type="button">+ Add book</button>
+        <button id="exportBtn" type="button">Export</button>
+        <label class="file-btn">
+          Import
+          <input type="file" id="importInput" accept="application/json" hidden />
+        </label>
+      </div>
+    </header>
+
+    <div class="filters" role="tablist" aria-label="Filter shelf">
+      <button class="chip active" data-filter="all" type="button">All</button>
+      <button class="chip" data-filter="reading" type="button">Reading</button>
+      <button class="chip" data-filter="finished" type="button">Finished</button>
+      <button class="chip" data-filter="queued" type="button">Queued</button>
+    </div>
+
+    <section id="shelfContainer" aria-live="polite"></section>
+  </main>
+
+  <dialog id="addDialog">
+    <div class="sheet-head">
+      <h2>Add to shelf</h2>
+      <button type="button" data-close="addDialog">Close</button>
+    </div>
+
+    <form id="addForm">
+      <div class="field">
+        <label for="bookTitle">Title</label>
+        <input id="bookTitle" required />
+      </div>
+      <div class="grid-2">
+        <div>
+          <label for="bookAuthor">Author</label>
+          <input id="bookAuthor" required />
+        </div>
+        <div>
+          <label for="bookPages">Pages</label>
+          <input id="bookPages" type="number" min="40" max="1600" value="280" required />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label for="bookStatus">Status</label>
+          <select id="bookStatus">
+            <option value="reading">Reading</option>
+            <option value="finished">Finished</option>
+            <option value="queued">Queued</option>
+          </select>
+        </div>
+        <div>
+          <label for="bookHeight">Trim height</label>
+          <select id="bookHeight">
+            <option value="182">Pocket</option>
+            <option value="198" selected>Trade</option>
+            <option value="214">Tall hardcover</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Cloth / paper tone</label>
+        <div class="swatches" id="swatchRow"></div>
+      </div>
+      <div class="row-actions">
+        <span></span>
+        <button class="primary" type="submit">Place on shelf</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="detailDialog">
+    <div class="sheet-head">
+      <div>
+        <h2 id="detailTitle"></h2>
+        <div class="meta" id="detailMeta"></div>
+      </div>
+      <button type="button" data-close="detailDialog">Close</button>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <label for="detailStatus">Status</label>
+        <select id="detailStatus">
+          <option value="reading">Reading</option>
+          <option value="finished">Finished</option>
+          <option value="queued">Queued</option>
+        </select>
+      </div>
+      <div>
+        <label>Rating</label>
+        <div class="stars" id="starRow"></div>
+      </div>
+    </div>
+
+    <form id="noteForm">
+      <div class="grid-2">
+        <div>
+          <label for="notePage">Page (optional)</label>
+          <input id="notePage" type="number" min="1" placeholder="e.g. 84" />
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <button class="primary" type="submit" style="width:100%;">Save note</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="noteText">Quote or thought</label>
+        <textarea id="noteText" required placeholder="Write a passage or short reaction..."></textarea>
+      </div>
+    </form>
+
+    <div class="note-list" id="noteList"></div>
+
+    <div class="row-actions">
+      <button type="button" class="danger" id="deleteBookBtn">Remove book</button>
+      <span class="meta" id="noteCount"></span>
+    </div>
+  </dialog>
+
+  <script>
+    const STORAGE_KEY = "spine_note_shelf_v1";
+    const PALETTE = [
+      { bg: "#2c4a3e", fg: "#efe9dc" },
+      { bg: "#7c3f32", fg: "#f4ede2" },
+      { bg: "#2e3d4f", fg: "#ebe6db" },
+      { bg: "#b58b4c", fg: "#221c14" },
+      { bg: "#dfd5c3", fg: "#2a241c" },
+      { bg: "#4a433b", fg: "#eee8dc" },
+      { bg: "#5b6652", fg: "#f2ede3" },
+      { bg: "#6c4f57", fg: "#f3ece6" }
+    ];
+
+    const SAMPLE_BOOKS = [
+      {
+        id: "sample-1",
+        title: "Convenience Store Woman",
+        author: "Sayaka Murata",
+        pageCount: 163,
+        height: 184,
+        spineColor: "#dfd5c3",
+        textColor: "#2a241c",
+        status: "finished",
+        rating: 4,
+        notes: [
+          {
+            page: 42,
+            text: "The store works like a small clockwork world where every greeting has a rule.",
+            createdAt: "2026-12-20"
+          }
+        ]
+      },
+      {
+        id: "sample-2",
+        title: "The Left Hand of Darkness",
+        author: "Ursula K. Le Guin",
+        pageCount: 304,
+        height: 198,
+        spineColor: "#2e3d4f",
+        textColor: "#ebe6db",
+        status: "reading",
+        rating: 5,
+        notes: [
+          {
+            page: 118,
+            text: "Light is the left hand of darkness and darkness the right hand of light.",
+            createdAt: "2026-12-24"
+          }
+        ]
+      },
+      {
+        id: "sample-3",
+        title: "In Praise of Shadows",
+        author: "Junichiro Tanizaki",
+        pageCount: 88,
+        height: 182,
+        spineColor: "#4a433b",
+        textColor: "#eee8dc",
+        status: "finished",
+        rating: 5,
+        notes: []
+      },
+      {
+        id: "sample-4",
+        title: "Piranesi",
+        author: "Susanna Clarke",
+        pageCount: 274,
+        height: 210,
+        spineColor: "#2c4a3e",
+        textColor: "#efe9dc",
+        status: "queued",
+        rating: 0,
+        notes: []
+      }
+    ];
+
+    let books = loadBooks();
+    let activeFilter = "all";
+    let selectedTone = PALETTE[0];
+    let activeBookId = null;
+
+    function loadBooks() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return SAMPLE_BOOKS;
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : SAMPLE_BOOKS;
+      } catch {
+        return SAMPLE_BOOKS;
+      }
+    }
+
+    function saveBooks() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
+    }
+
+    function spineWidth(pages) {
+      const n = Number(pages) || 240;
+      return Math.round(Math.max(24, Math.min(54, 18 + n * 0.065)));
+    }
+
+    function renderShelf() {
+      const container = document.getElementById("shelfContainer");
+      const visible = activeFilter === "all"
+        ? books
+        : books.filter((b) => b.status === activeFilter);
+
+      document.getElementById("countLabel").textContent =
+        `${visible.length} ${visible.length === 1 ? "volume" : "volumes"}`;
+
+      container.innerHTML = "";
+      if (!visible.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "No books on this shelf yet.";
+        container.appendChild(empty);
+        return;
+      }
+
+      const perRow = window.innerWidth < 560 ? 8 : 13;
+      for (let i = 0; i < visible.length; i += perRow) {
+        const chunk = visible.slice(i, i + perRow);
+        const row = document.createElement("div");
+        row.className = "shelf-row";
+
+        const spines = document.createElement("div");
+        spines.className = "spines";
+
+        chunk.forEach((book) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "spine";
+          btn.style.width = `${spineWidth(book.pageCount)}px`;
+          btn.style.height = `${book.height || 198}px`;
+          btn.style.backgroundColor = book.spineColor;
+          btn.style.color = book.textColor;
+          btn.setAttribute("aria-label", `${book.title} by ${book.author}`);
+
+          const title = document.createElement("span");
+          title.className = "spine-title";
+          title.textContent = book.title;
+
+          const author = document.createElement("span");
+          author.className = "spine-author";
+          const parts = (book.author || "").trim().split(/\s+/);
+          author.textContent = parts[parts.length - 1] || "";
+
+          btn.append(title, author);
+          btn.addEventListener("click", () => openDetail(book.id));
+          spines.appendChild(btn);
+        });
+
+        const plank = document.createElement("div");
+        plank.className = "plank";
+        row.append(spines, plank);
+        container.appendChild(row);
+      }
+    }
+
+    function renderSwatches() {
+      const row = document.getElementById("swatchRow");
+      row.innerHTML = "";
+      PALETTE.forEach((tone) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "swatch" + (tone.bg === selectedTone.bg ? " selected" : "");
+        b.style.backgroundColor = tone.bg;
+        b.addEventListener("click", () => {
+          selectedTone = tone;
+          renderSwatches();
+        });
+        row.appendChild(b);
+      });
+    }
+
+    function openDetail(id) {
+      const book = books.find((b) => b.id === id);
+      if (!book) return;
+      activeBookId = id;
+
+      document.getElementById("detailTitle").textContent = book.title;
+      document.getElementById("detailMeta").textContent =
+        `${book.author} · ${book.pageCount} pp.`;
+      document.getElementById("detailStatus").value = book.status;
+
+      renderStars(book.rating || 0);
+      renderNotes(book);
+      document.getElementById("detailDialog").showModal();
+    }
+
+    function renderStars(current) {
+      const row = document.getElementById("starRow");
+      row.innerHTML = "";
+      for (let i = 1; i <= 5; i++) {
+        const s = document.createElement("button");
+        s.type = "button";
+        s.className = "star" + (i <= current ? " on" : "");
+        s.textContent = "★";
+        s.setAttribute("aria-label", `Rate ${i} stars`);
+        s.addEventListener("click", () => {
+          const book = books.find((b) => b.id === activeBookId);
+          if (!book) return;
+          book.rating = book.rating === i ? 0 : i;
+          saveBooks();
+          renderStars(book.rating);
+        });
+        row.appendChild(s);
+      }
+    }
+
+    function renderNotes(book) {
+      const list = document.getElementById("noteList");
+      list.innerHTML = "";
+      document.getElementById("noteCount").textContent =
+        `${book.notes.length} ${book.notes.length === 1 ? "note" : "notes"}`;
+
+      book.notes.slice().reverse().forEach((n) => {
+        const card = document.createElement("div");
+        card.className = "note-card";
+        if (n.page) {
+          const p = document.createElement("div");
+          p.className = "note-page";
+          p.textContent = `p. ${n.page} · ${n.createdAt}`;
+          card.appendChild(p);
+        }
+        const body = document.createElement("div");
+        body.textContent = n.text;
+        card.appendChild(body);
+        list.appendChild(card);
+      });
+    }
+
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        activeFilter = chip.dataset.filter;
+        renderShelf();
+      });
+    });
+
+    document.querySelectorAll("[data-close]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById(btn.dataset.close).close();
+      });
+    });
+
+    document.getElementById("openAddBtn").addEventListener("click", () => {
+      renderSwatches();
+      document.getElementById("addDialog").showModal();
+    });
+
+    document.getElementById("addForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      books.push({
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+        title: document.getElementById("bookTitle").value.trim(),
+        author: document.getElementById("bookAuthor").value.trim(),
+        pageCount: Number(document.getElementById("bookPages").value) || 260,
+        height: Number(document.getElementById("bookHeight").value) || 198,
+        spineColor: selectedTone.bg,
+        textColor: selectedTone.fg,
+        status: document.getElementById("bookStatus").value,
+        rating: 0,
+        notes: []
+      });
+      saveBooks();
+      e.target.reset();
+      document.getElementById("addDialog").close();
+      renderShelf();
+    });
+
+    document.getElementById("detailStatus").addEventListener("change", (e) => {
+      const book = books.find((b) => b.id === activeBookId);
+      if (!book) return;
+      book.status = e.target.value;
+      saveBooks();
+      renderShelf();
+    });
+
+    document.getElementById("noteForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const book = books.find((b) => b.id === activeBookId);
+      if (!book) return;
+      const pageVal = document.getElementById("notePage").value.trim();
+      const textVal = document.getElementById("noteText").value.trim();
+      if (!textVal) return;
+
+      book.notes.push({
+        page: pageVal ? Number(pageVal) : null,
+        text: textVal,
+        createdAt: new Date().toISOString().slice(0, 10)
+      });
+      saveBooks();
+      e.target.reset();
+      renderNotes(book);
+    });
+
+    document.getElementById("deleteBookBtn").addEventListener("click", () => {
+      books = books.filter((b) => b.id !== activeBookId);
+      saveBooks();
+      document.getElementById("detailDialog").close();
+      renderShelf();
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(books, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "spine-note-shelf.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (Array.isArray(parsed)) {
+          books = parsed;
+          saveBooks();
+          renderShelf();
+        }
+      } finally {
+        e.target.value = "";
+      }
+    });
+
+    window.addEventListener("resize", renderShelf);
+    renderShelf();
+  </script>
+</body>
+</html>
