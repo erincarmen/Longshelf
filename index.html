@@ -91,6 +91,27 @@
 
     button:active { transform: translateY(1px); }
 
+    .banner {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 9px 13px;
+      margin-bottom: 14px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .banner[hidden] { display: none; }
+
+    .banner button {
+      padding: 3px 9px;
+      font-size: 0.74rem;
+    }
+
     .controls-bar {
       display: flex;
       align-items: center;
@@ -584,12 +605,17 @@
       <div class="toolbar">
         <button class="primary" id="openAddBtn" type="button">+ Add book</button>
         <button id="exportBtn" type="button">Export</button>
-        <label class="file-btn">
-          Import
-          <input type="file" id="importInput" accept="application/json" hidden />
+        <label class="file-btn" title="Import a Spine Note .json backup or a Goodreads .csv export">
+          Import JSON / CSV
+          <input type="file" id="importInput" accept="application/json,.json,text/csv,.csv" hidden />
         </label>
       </div>
     </header>
+
+    <div class="banner" id="noticeBanner" hidden>
+      <span id="noticeText"></span>
+      <button type="button" id="noticeCloseBtn">Dismiss</button>
+    </div>
 
     <div class="controls-bar">
       <div class="filters" role="tablist" aria-label="Filter shelf">
@@ -620,7 +646,7 @@
         <input id="lookupQuery" type="search" placeholder="e.g. Piranesi or 9781635575637" />
         <button type="button" class="primary" id="lookupBtn">Search</button>
       </div>
-      <div class="status-msg" id="lookupStatus">Type a title or ISBN to auto-fill author, pages, publisher, and cover.</div>
+      <div class="status-msg" id="lookupStatus">Type a title or ISBN to auto-fill author, pages, publisher, trim height, and cover.</div>
       <div class="results-list" id="lookupResults"></div>
     </div>
 
@@ -645,7 +671,7 @@
           <input id="bookPublisher" placeholder="Optional" />
         </div>
         <div>
-          <label for="bookIsbn">ISBN (for cover art)</label>
+          <label for="bookIsbn">ISBN (for cover &amp; trim height)</label>
           <input id="bookIsbn" placeholder="10 or 13 digits" />
         </div>
       </div>
@@ -659,7 +685,7 @@
           </select>
         </div>
         <div>
-          <label for="bookHeight">Trim height</label>
+          <label for="bookHeight">Trim height (auto from ISBN when available)</label>
           <select id="bookHeight">
             <option value="182">Pocket</option>
             <option value="198" selected>Trade</option>
@@ -812,7 +838,7 @@
         isbn: "9781635575637",
         coverUrl: `${OL_COVERS_URL}/isbn/9781635575637-M.jpg?default=false`,
         pageCount: 274,
-        height: 210,
+        height: 214,
         spineColor: "#2c4a3e",
         textColor: "#efe9dc",
         status: "queued",
@@ -830,6 +856,12 @@
     let searchTimer = null;
     let searchSeq = 0;
 
+    function showNotice(message) {
+      const banner = document.getElementById("noticeBanner");
+      document.getElementById("noticeText").textContent = message;
+      banner.hidden = false;
+    }
+
     function loadBooks() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -845,8 +877,50 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
     }
 
+    function makeId() {
+      return crypto.randomUUID
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+
     function cleanIsbn(raw) {
-      return String(raw || "").replace(/[^0-9xX]/g, "").toUpperCase();
+      return String(raw || "")
+        .replace(/^=/, "")
+        .replace(/[^0-9xX]/g, "")
+        .toUpperCase();
+    }
+
+    function inferTrimHeight(dimensions, physicalFormat) {
+      const dimStr = String(dimensions || "").trim();
+      if (dimStr) {
+        const nums = dimStr.match(/\d+(?:\.\d+)?/g);
+        if (nums && nums.length) {
+          let maxDim = Math.max(...nums.slice(0, 3).map(Number));
+          const lower = dimStr.toLowerCase();
+          if (lower.includes("cm") || lower.includes("centimeter")) {
+            maxDim = maxDim / 2.54;
+          } else if (lower.includes("mm") || lower.includes("millimeter")) {
+            maxDim = maxDim / 25.4;
+          }
+          if (Number.isFinite(maxDim) && maxDim > 3 && maxDim < 20) {
+            if (maxDim <= 7.2) return { height: 182, label: "Pocket", source: dimStr };
+            if (maxDim >= 9.0) return { height: 214, label: "Tall hardcover", source: dimStr };
+            return { height: 198, label: "Trade", source: dimStr };
+          }
+        }
+      }
+
+      const fmt = String(physicalFormat || "").toLowerCase();
+      if (fmt.includes("mass market") || fmt.includes("pocket")) {
+        return { height: 182, label: "Pocket", source: physicalFormat };
+      }
+      if (fmt.includes("hardcover") || fmt.includes("hardback") || fmt.includes("library binding")) {
+        return { height: 214, label: "Tall hardcover", source: physicalFormat };
+      }
+      if (fmt) {
+        return { height: 198, label: "Trade", source: physicalFormat };
+      }
+      return null;
     }
 
     function buildCoverCandidates(book) {
@@ -1060,21 +1134,28 @@
 
     async function enrichFromIsbnEdition(isbn) {
       const cleaned = cleanIsbn(isbn);
-      if (cleaned.length !== 10 && cleaned.length !== 13) return;
+      if (cleaned.length !== 10 && cleaned.length !== 13) return null;
       try {
         const res = await fetch(`${OL_ISBN_URL}/${cleaned}.json`);
-        if (!res.ok) return;
+        if (!res.ok) return null;
         const edition = await res.json();
         const pagesEl = document.getElementById("bookPages");
         const pubEl = document.getElementById("bookPublisher");
+        const heightEl = document.getElementById("bookHeight");
+
         if (edition.number_of_pages && (!pagesEl.value || pagesEl.value === "280")) {
           pagesEl.value = edition.number_of_pages;
         }
         if (Array.isArray(edition.publishers) && edition.publishers[0] && !pubEl.value.trim()) {
           pubEl.value = edition.publishers[0];
         }
+        const trim = inferTrimHeight(edition.physical_dimensions, edition.physical_format);
+        if (trim) {
+          heightEl.value = String(trim.height);
+        }
+        return trim;
       } catch {
-        // Leave existing fields intact if edition lookup fails.
+        return null;
       }
     }
 
@@ -1085,7 +1166,7 @@
 
       if (q.length < 2) {
         resultsEl.innerHTML = "";
-        status.textContent = "Type a title or ISBN to auto-fill author, pages, publisher, and cover.";
+        status.textContent = "Type a title or ISBN to auto-fill author, pages, publisher, trim height, and cover.";
         return;
       }
 
@@ -1160,11 +1241,16 @@
             document.getElementById("bookPages").value = pages || 280;
             document.getElementById("bookPublisher").value = publisher;
             document.getElementById("bookIsbn").value = docIsbn;
+            document.getElementById("bookHeight").value = "198";
             pendingCoverUrl = medCoverUrl;
             resultsEl.innerHTML = "";
             status.textContent = `Filled "${doc.title || "book"}" from Open Library.`;
-            if (docIsbn && (!pages || !publisher)) {
-              await enrichFromIsbnEdition(docIsbn);
+
+            if (docIsbn) {
+              const trim = await enrichFromIsbnEdition(docIsbn);
+              if (trim) {
+                status.textContent = `Filled "${doc.title || "book"}" · Trim set to ${trim.label} (${trim.source}).`;
+              }
             }
           });
 
@@ -1180,6 +1266,156 @@
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => runOpenLibrarySearch(query), 350);
     }
+
+    function parseCsv(text) {
+      const rows = [];
+      let row = [];
+      let field = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            field += '"';
+            i += 1;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            field += ch;
+          }
+        } else if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === ",") {
+          row.push(field);
+          field = "";
+        } else if (ch === "\r" && next === "\n") {
+          row.push(field);
+          rows.push(row);
+          row = [];
+          field = "";
+          i += 1;
+        } else if (ch === "\n" || ch === "\r") {
+          row.push(field);
+          rows.push(row);
+          row = [];
+          field = "";
+        } else {
+          field += ch;
+        }
+      }
+
+      if (field.length || row.length) {
+        row.push(field);
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function mapGoodreadsShelf(shelf) {
+      const s = String(shelf || "").trim().toLowerCase();
+      if (s === "currently-reading") return "reading";
+      if (s === "read") return "finished";
+      return "queued";
+    }
+
+    function stripHtml(raw) {
+      return String(raw || "")
+        .replace(/<br\s*\/?>/gi, "\n")
+        .replace(/<[^>]+>/g, "")
+        .trim();
+    }
+
+    function importGoodreadsCsv(csvText) {
+      const cleanedText = csvText.replace(/^\uFEFF/, "");
+      const rows = parseCsv(cleanedText);
+      if (rows.length < 2) {
+        return { added: 0, skipped: 0, error: "That CSV file looks empty." };
+      }
+
+      const headers = rows[0].map((h) => h.trim().toLowerCase());
+      const col = (r, name) => {
+        const idx = headers.indexOf(name.toLowerCase());
+        return idx >= 0 && idx < r.length ? r[idx].trim() : "";
+      };
+
+      if (!headers.includes("title")) {
+        return { added: 0, skipped: 0, error: "Could not find a Title column in that CSV." };
+      }
+
+      const seenIsbns = new Set(books.map((b) => cleanIsbn(b.isbn)).filter(Boolean));
+      const seenKeys = new Set(
+        books.map((b) => `${(b.title || "").trim().toLowerCase()}||${(b.author || "").trim().toLowerCase()}`)
+      );
+
+      let added = 0;
+      let skipped = 0;
+      const today = new Date().toISOString().slice(0, 10);
+
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i];
+        const rawTitle = col(r, "Title");
+        if (!rawTitle) continue;
+
+        const title = rawTitle.replace(/\s*\([^()]*#\d+[^()]*\)\s*$/, "").trim() || rawTitle;
+        const author = col(r, "Author") || "Unknown author";
+        const isbn = cleanIsbn(col(r, "ISBN13")) || cleanIsbn(col(r, "ISBN"));
+        const key = `${title.toLowerCase()}||${author.toLowerCase()}`;
+
+        if ((isbn && seenIsbns.has(isbn)) || seenKeys.has(key)) {
+          skipped += 1;
+          continue;
+        }
+
+        const pagesNum = parseInt(col(r, "Number of Pages"), 10);
+        const pageCount = Number.isFinite(pagesNum) && pagesNum > 0 ? pagesNum : 260;
+        const binding = col(r, "Binding");
+        const trim = inferTrimHeight("", binding);
+        const ratingNum = parseInt(col(r, "My Rating"), 10);
+        const rating = Number.isFinite(ratingNum) ? Math.max(0, Math.min(5, ratingNum)) : 0;
+        const dateAdded = col(r, "Date Read") || col(r, "Date Added") || today;
+        const normalizedDate = dateAdded.replace(/\//g, "-").slice(0, 10);
+
+        const notes = [];
+        const review = stripHtml(col(r, "My Review"));
+        const privateNotes = stripHtml(col(r, "Private Notes"));
+        if (review) {
+          notes.push({ page: null, text: review, createdAt: normalizedDate });
+        }
+        if (privateNotes && privateNotes !== review) {
+          notes.push({ page: null, text: privateNotes, createdAt: normalizedDate });
+        }
+
+        const tone = PALETTE[(books.length + added) % PALETTE.length];
+        books.push({
+          id: makeId(),
+          title,
+          author,
+          publisher: col(r, "Publisher"),
+          isbn,
+          coverUrl: isbn ? `${OL_COVERS_URL}/isbn/${isbn}-M.jpg?default=false` : "",
+          pageCount,
+          height: trim ? trim.height : 198,
+          spineColor: tone.bg,
+          textColor: tone.fg,
+          status: mapGoodreadsShelf(col(r, "Exclusive Shelf")),
+          rating,
+          notes
+        });
+
+        if (isbn) seenIsbns.add(isbn);
+        seenKeys.add(key);
+        added += 1;
+      }
+
+      return { added, skipped, error: null };
+    }
+
+    document.getElementById("noticeCloseBtn").addEventListener("click", () => {
+      document.getElementById("noticeBanner").hidden = true;
+    });
 
     document.querySelectorAll(".chip").forEach((chip) => {
       chip.addEventListener("click", () => {
@@ -1210,7 +1446,7 @@
       document.getElementById("lookupQuery").value = "";
       document.getElementById("lookupResults").innerHTML = "";
       document.getElementById("lookupStatus").textContent =
-        "Type a title or ISBN to auto-fill author, pages, publisher, and cover.";
+        "Type a title or ISBN to auto-fill author, pages, publisher, trim height, and cover.";
       renderSwatches();
       document.getElementById("addDialog").showModal();
     });
@@ -1240,6 +1476,17 @@
       }
     });
 
+    document.getElementById("bookIsbn").addEventListener("change", async (e) => {
+      const isbn = cleanIsbn(e.target.value);
+      if (isbn.length === 10 || isbn.length === 13) {
+        const trim = await enrichFromIsbnEdition(isbn);
+        if (trim) {
+          document.getElementById("lookupStatus").textContent =
+            `Trim set to ${trim.label} from ISBN (${trim.source}).`;
+        }
+      }
+    });
+
     document.getElementById("addForm").addEventListener("submit", (e) => {
       e.preventDefault();
       const isbn = cleanIsbn(document.getElementById("bookIsbn").value);
@@ -1247,7 +1494,7 @@
         (isbn ? `${OL_COVERS_URL}/isbn/${isbn}-M.jpg?default=false` : "");
 
       books.push({
-        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+        id: makeId(),
         title: document.getElementById("bookTitle").value.trim(),
         author: document.getElementById("bookAuthor").value.trim(),
         publisher: document.getElementById("bookPublisher").value.trim(),
@@ -1317,12 +1564,31 @@
       const file = e.target.files[0];
       if (!file) return;
       try {
-        const parsed = JSON.parse(await file.text());
-        if (Array.isArray(parsed)) {
-          books = parsed;
-          saveBooks();
-          renderShelf();
+        const text = await file.text();
+        const isCsv = file.name.toLowerCase().endsWith(".csv") || file.type === "text/csv";
+        if (isCsv) {
+          const result = importGoodreadsCsv(text);
+          if (result.error) {
+            showNotice(result.error);
+          } else {
+            saveBooks();
+            renderShelf();
+            showNotice(
+              `Imported ${result.added} ${result.added === 1 ? "book" : "books"} from CSV` +
+              (result.skipped ? ` (${result.skipped} already on shelf).` : ".")
+            );
+          }
+        } else {
+          const parsed = JSON.parse(text);
+          if (Array.isArray(parsed)) {
+            books = parsed;
+            saveBooks();
+            renderShelf();
+            showNotice(`Loaded ${parsed.length} ${parsed.length === 1 ? "book" : "books"} from JSON backup.`);
+          }
         }
+      } catch {
+        showNotice("Could not read that file. Use a Spine Note .json backup or Goodreads .csv export.");
       } finally {
         e.target.value = "";
       }
