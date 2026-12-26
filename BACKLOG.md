@@ -1,0 +1,26 @@
+# Backlog
+
+## Before sharing with anyone
+
+1. **Change and reset passwords.** Today the project owner sets every password in Supabase. Done when a person can change their own in the app and get back in after forgetting it. A reset email needs a mail service connected to Supabase.
+2. **Safe sign-out on shared devices.** Today books stay on the device after signing out, and the next person to sign in would upload them to their own account. Done when a different person signing in starts with only their own books, and nothing unsynced is lost.
+3. **Decide who can join.** Keep adding people by hand, or open sign-ups. Opening them needs the two items above, plus limits on misuse.
+
+## Check over time
+
+- iPhone: the Home Screen app opens in Airplane Mode with the shelf intact.
+- Supabase pauses free projects after about a week of little use. Opening the app most days should prevent it.
+
+## Ideas, not decided
+
+- **Tags,** so a book can be in To read and also in Books for vacation. Try single shelves for a while first.
+- **Publish from the folder** with Git instead of uploading by hand.
+
+## Known limits
+
+- Automatic categories and covers are sometimes wrong. Both can be changed on the book.
+- Two devices adding or editing offline merge the next time each one is online.
+
+## Done
+
+- 2026-12-26: renamed to Long Shelf, redesign, better cover search, categories, offline support, Supabase sync, custom shelves, covers shown untrimmed.
