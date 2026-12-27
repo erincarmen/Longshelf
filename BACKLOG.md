@@ -23,4 +23,5 @@
 
 ## Done
 
+- 2026-12-27: new app icon, one-tap add from search, "already on your shelf" note, drag-to-close drawers, tidier book details and menus.
 - 2026-12-26: renamed to Long Shelf, redesign, better cover search, categories, offline support, Supabase sync, custom shelves, covers shown untrimmed.

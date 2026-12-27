@@ -8,7 +8,7 @@
 
    VERSION: you don't need to bump it for a new index.html. Bump it to throw away the saved
    page, sync code, manifest and icons and start fresh. Saved covers are kept. */
-const VERSION = "1";
+const VERSION = "2";
 
 // Every site under <user>.github.io shares one cache storage, so only names with this prefix are ours.
 const PREFIX = "long-shelf-";

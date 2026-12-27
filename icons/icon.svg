@@ -1,13 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Ground and shelf run past every edge, so the art can be scaled for the maskable icon. -->
-  <rect x="-256" y="-256" width="1024" height="1024" fill="#f4f5f6"/>
-  <rect x="-256" y="400" width="1024" height="624" fill="#d3d8dd"/>
-  <!-- Books, left to right, all standing on y=400 -->
-  <rect x="78" y="164" width="84" height="236" fill="#1f4d3f"/>
-  <rect x="78" y="204" width="84" height="26" fill="#e2b33c"/>
-  <rect x="170" y="216" width="52" height="184" fill="#e3b23c"/>
-  <rect x="230" y="104" width="100" height="296" fill="#b5402a"/>
-  <rect x="230" y="318" width="100" height="30" fill="#f3e6d3"/>
-  <rect x="338" y="248" width="44" height="152" fill="#6d86a0"/>
-  <rect x="390" y="140" width="44" height="260" fill="#23405f"/>
+  <rect x="0" y="0" width="512" height="512" fill="#f4f5f6"/>
+  <path d="M-20 408V196a6 6 0 0 1 6-6h110a6 6 0 0 1 6 6V408z" fill="#1f4d3f"/>
+  <rect x="-20" y="408" width="122" height="104" fill="#e3b23c"/>
+  <path d="M110 408V98a6 6 0 0 1 6-6h136a6 6 0 0 1 6 6V408z" fill="#b5402a"/>
+  <rect x="110" y="408" width="148" height="104" fill="#f3e6d3"/>
+  <path d="M266 408V238a6 6 0 0 1 6-6h84a6 6 0 0 1 6 6V408z" fill="#e3b23c"/>
+  <rect x="266" y="408" width="96" height="104" fill="#26282b"/>
+  <path d="M370 408V152a6 6 0 0 1 6-6h150a6 6 0 0 1 6 6V408z" fill="#23405f"/>
+  <rect x="370" y="408" width="162" height="104" fill="#e8734a"/>
 </svg>

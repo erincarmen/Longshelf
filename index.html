@@ -130,11 +130,20 @@
       display: grid;
       place-items: center;
     }
-    .segmented button[aria-pressed="true"] {
+    .segmented button[aria-pressed="true"] { color: var(--ink); }
+    /* The white tile behind the chosen half. It slides across (two choices only). */
+    .segmented { position: relative; }
+    .segmented::before {
+      content: "";
+      position: absolute;
+      inset: 3px auto 3px 3px;
+      width: calc(50% - 3px);
+      border-radius: 7px;
       background: var(--surface);
-      color: var(--ink);
       box-shadow: 0 1px 3px rgba(15, 20, 25, 0.14);
     }
+    .segmented:has(button:last-child[aria-pressed="true"])::before { translate: 100% 0; }
+    .segmented button { position: relative; }
 
     /* Pick one of any number of shelves */
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -171,6 +180,11 @@
     .tabs button[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
     .count { font-size: 11px; font-weight: 500; margin-left: 3px; vertical-align: 5px; font-variant-numeric: tabular-nums; color: var(--muted); }
 
+    /* Categories scroll; sort stays put at the end of the row */
+    .tab-row { display: flex; align-items: center; padding-right: calc(var(--gutter) - 10px); }
+    .tab-row .tabs { flex: 1; min-width: 0; padding-right: 32px; mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+    #sortBtn svg { translate: 0 2px; }
+
     .finder { display: flex; gap: 8px; padding: 4px var(--gutter) 8px; }
 
     .progress {
@@ -183,11 +197,9 @@
     .progress-fill { height: 100%; background: var(--ink); transform-origin: left; transform: scaleX(0); transition: transform 0.3s ease-out; }
 
     /* ---------- Shelves ---------- */
-    .bar { display: flex; justify-content: flex-end; gap: 4px; padding: 6px calc(var(--gutter) - 10px) 0; }
-    .bar .btn, .shelf-head .btn { min-height: 36px; font-size: 13px; padding: 0 10px; display: flex; align-items: center; gap: 5px; white-space: nowrap; color: var(--muted); }
-    .bar svg { width: 16px; height: 16px; }
+    .shelf-head .btn { min-height: 36px; font-size: 13px; padding: 0 10px; display: flex; align-items: center; gap: 5px; white-space: nowrap; color: var(--muted); }
     .shelf { min-width: 0; margin-top: 22px; }
-    .bar + .shelves .shelf:first-child { margin-top: 2px; }
+    .shelves .shelf:first-child { margin-top: 10px; }
     .shelf.below { display: none; }       /* an open book's details take the place of the shelves under it */
     .shelf-head { display: flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 calc(var(--gutter) - 10px) 0 var(--gutter); }
     .shelf h2 { font-size: 15px; font-weight: 700; margin-right: auto; white-space: nowrap; }
@@ -325,17 +337,27 @@
     .stars { display: flex; margin: 0 0 10px -8px; }
     .stars button { width: 40px; height: 40px; font-size: 23px; line-height: 1; color: #b9bfc6; }
     .stars button.on { color: var(--star); }
-    .detail-row { margin: 12px 0 16px; }
-    .detail-row select { width: auto; height: 40px; font-size: 14px; flex: none; }
+    .detail-head .icon-btn { margin-top: -6px; }
+    #detailClose { margin: -6px -10px 0 -8px; }
+    /* Category, rating and notes share one card, a line between each */
+    .card { background: var(--surface); border-radius: 14px; box-shadow: 0 0 0 1px rgba(15, 20, 25, 0.07), 0 1px 2px rgba(15, 20, 25, 0.05); padding: 0 16px; }
+    .sheet .card { background: var(--bg); box-shadow: none; }
+    .detail-row { display: flex; align-items: center; justify-content: space-between; min-height: 52px; }
+    .detail-row label { margin: 0; font-size: 15px; font-weight: 550; color: var(--ink); white-space: nowrap; }
+    .detail-row select { width: auto; max-width: 70%; height: 44px; border: 0; background-color: transparent; background-position: right -4px center; padding: 0 26px 0 8px; font-size: 16px; color: var(--muted); text-align: right; text-align-last: right; }
     .about { margin-bottom: 14px; }
+    .detail .about { margin-top: 16px; }
     .about p { white-space: pre-line; overflow-wrap: anywhere; max-width: 68ch; }
     .about p.short { white-space: normal; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-    .about p.waiting { color: var(--muted); }
+    /* While a description is looked up: gray lines where the text will be. The words stay for screen readers. */
+    .about p.waiting { display: block; height: 82px; color: transparent; background: repeating-linear-gradient(var(--well) 0 13px, transparent 13px 22px); }
     .about .btn { margin-left: -8px; min-height: 36px; font-size: 13px; }
     .extra { border-top: 1px solid var(--line); }
-    .extra summary { display: flex; align-items: center; gap: 8px; min-height: 48px; font-weight: 650; cursor: pointer; list-style: none; }
+    .extra summary { display: flex; align-items: center; gap: 8px; min-height: 52px; font-weight: 550; cursor: pointer; list-style: none; }
     .extra summary::-webkit-details-marker { display: none; }
-    .extra summary span { margin-left: auto; color: var(--muted); font-size: 13px; font-weight: 400; }
+    .extra summary span { margin-left: auto; color: var(--muted); font-weight: 400; }
+    .extra summary .sum-stars { margin: 0 6px 0 0; color: var(--star); letter-spacing: 1px; }
+    .extra[open] { padding-bottom: 16px; }
     .extra summary svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
     .extra[open] summary svg { rotate: 180deg; }
     .note-form { display: grid; gap: 8px; }
@@ -345,8 +367,6 @@
     .notes li { border-top: 1px solid var(--line); padding: 12px 0; display: flex; gap: 8px; }
     .notes li > div { flex: 1; min-width: 0; }
     .notes p { white-space: pre-wrap; overflow-wrap: anywhere; }
-    .detail-foot { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 12px; display: flex; flex-wrap: wrap; gap: 4px; }
-    .detail-foot .btn:first-child { margin-left: -8px; }
 
     @media (prefers-reduced-motion: no-preference) {
       .detail:not(.closing) { animation: appear 0.3s ease-out; }
@@ -358,7 +378,7 @@
       :root { --gutter: max(36px, env(safe-area-inset-left), env(safe-area-inset-right)); --scale: 1.3; }
       .topbar { padding-top: 24px; }
       .finder input { max-width: 340px; }
-      .detail-foot { grid-column: 1 / -1; }
+      .detail:not(.sheet) .about { margin-top: 0; }
       .detail:not(.sheet) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 48px; align-content: start; max-width: 1080px; }
       .detail.sheet { inset: 0 0 0 auto; width: 380px; height: auto; border-radius: 0; padding: 28px max(28px, env(safe-area-inset-right)) 32px 28px; box-shadow: 0 0 0 1px rgba(15, 20, 25, 0.06), -8px 0 40px rgba(15, 20, 25, 0.1); }
       body.has-sheet { padding-bottom: 48px; }
@@ -394,12 +414,41 @@
       body:has(dialog[open] :is(input, textarea):focus) main { visibility: hidden; }
     }
     .dialog-head { position: sticky; top: 0; z-index: 1; background: var(--surface); display: flex; justify-content: space-between; align-items: center; padding: 16px 0 8px; margin-bottom: 4px; }
+    .dialog-head .icon-btn { margin-right: -10px; }
+    /* On a phone, dialogs are drawers: a handle to drag down, and they rise from the bottom */
+    @media (max-width: 599px) {
+      dialog { border-radius: 24px 24px 0 0; }
+      .dialog-head { padding-top: 22px; touch-action: none; }
+      .dialog-head::before { content: ""; position: absolute; top: 7px; left: 50%; translate: -50% 0; width: 36px; height: 5px; border-radius: 3px; background: #c9ced3; }
+      #bookDialog:has(#lookupBox:not([hidden])) { height: 92dvh; }      /* so results don't make it jump */
+    }
+    @media (max-width: 599px) and (prefers-reduced-motion: no-preference) {
+      dialog[open] { animation: rise 0.35s cubic-bezier(0.23, 1, 0.32, 1); }
+      @keyframes rise { from { transform: translateY(100%); } }
+    }
     .dialog-head h2 { outline: none; font-size: 19px; letter-spacing: -0.015em; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .stack { display: grid; gap: 12px; }
     .hint { font-size: 13px; color: var(--muted); min-height: 1.45em; margin: 6px 0 10px; }
+    #lookup { padding-left: 40px; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c6269' stroke-width='1.75' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m16 16 4.5 4.5'/%3E%3C/svg%3E") 12px center / 20px no-repeat; }
     .results { margin-bottom: 8px; }
-    .result { display: flex; width: 100%; gap: 12px; align-items: center; text-align: left; padding: 8px 0; border-top: 1px solid var(--line); }
+    .hit { display: flex; align-items: center; gap: 10px; }
+    .hit + .hit { border-top: 1px solid var(--line); }
+    .result { display: flex; flex: 1; min-width: 0; gap: 12px; align-items: center; text-align: left; padding: 8px 0; }
+    .quick { flex: none; max-width: 40%; min-height: 40px; padding: 0 14px 0 11px; border-radius: 20px; background: var(--well); font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+    .quick svg { width: 15px; height: 15px; stroke-width: 2.2; flex: none; }
+    .quick span, .have { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .quick[aria-pressed="true"] { background: var(--ink); color: #fff; }
+    .have { flex: none; max-width: 40%; font-size: 13px; color: var(--muted); }
+    /* Shapes of the results to come */
+    .bone { display: block; background: var(--well); border-radius: 5px; }
+    .hit .words { flex: 1; }
+    @media (prefers-reduced-motion: no-preference) {
+      .segmented::before { transition: translate 0.2s ease-out; }
+      .quick { transition: background 0.2s ease-out, color 0.2s ease-out; }
+      .hit.loading, .about p.waiting { animation: breathe 1.8s ease-in-out infinite; }
+      @keyframes breathe { 50% { opacity: 0.5; } }
+    }
     .result .thumb { width: 36px; height: 54px; background: var(--well); flex: none; border-radius: 2px; overflow: hidden; }
     .result img { width: 100%; height: 100%; object-fit: contain; display: block; }
     .result span { min-width: 0; }
@@ -422,16 +471,21 @@
       margin: 0;
       border: 0;
       padding: 6px;
-      width: 250px;
+      width: 292px;
+      max-width: calc(100vw - 24px);
       border-radius: 14px;
       background: var(--surface);
       color: var(--ink);
       box-shadow: 0 0 0 1px rgba(15, 20, 25, 0.06), 0 12px 40px rgba(15, 20, 25, 0.18);
     }
-    .menu [aria-checked]::after { content: ""; float: right; width: 6px; height: 11px; margin: 4px 4px 0 0; border: solid transparent; border-width: 0 2px 2px 0; rotate: 45deg; }
+    #sortMenu, #bookMenu { width: 230px; }
+    .menu [aria-checked]::after { content: ""; width: 6px; height: 11px; margin: 0 4px 3px auto; border: solid transparent; border-width: 0 2px 2px 0; rotate: 45deg; }
     .menu [aria-checked="true"] { font-weight: 650; }
     .menu [aria-checked="true"]::after { border-color: currentColor; }
-    .menu button { display: block; width: 100%; min-height: 42px; padding: 0 12px; text-align: left; border-radius: 8px; }
+    .menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 12px; }
+    .menu svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
+    .menu .danger, .menu .danger svg { color: var(--danger); }
+    .menu button { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 42px; padding: 0 12px; text-align: left; border-radius: 8px; }
     @media (hover: hover) { .menu button:hover { background: var(--bg); } }
 
     .toast {
@@ -484,16 +538,17 @@
       <div class="finder" id="finder" hidden>
         <input id="filterText" type="search" placeholder="Title or author" aria-label="Search your shelf" />
       </div>
-      <nav class="tabs" id="tabs" aria-label="Categories"></nav>
+      <div class="tab-row">
+        <nav class="tabs" id="tabs" aria-label="Categories"></nav>
+        <button class="icon-btn" id="sortBtn" type="button" popovertarget="sortMenu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14m0 0-3-3m3 3 3-3M17 19V5m0 0-3 3m3-3 3 3"/></svg>
+        </button>
+      </div>
       <div class="progress" id="progress" hidden>
         <span id="progressText"></span>
         <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
       </div>
     </header>
-    <div class="bar" id="bar">
-      <button class="btn quiet" id="shelvesBtn" type="button">Edit shelves</button>
-      <button class="btn quiet" id="sortBtn" type="button" popovertarget="sortMenu"></button>
-    </div>
     <div class="shelves" id="shelves"></div>
 
     <section class="detail" id="detail" aria-labelledby="detailTitle" hidden>
@@ -505,47 +560,57 @@
             <p id="detailAuthor"></p>
             <p class="meta" id="detailMeta"></p>
           </div>
+          <button class="icon-btn" id="bookMenuBtn" type="button" aria-label="More for this book" popovertarget="bookMenu">
+            <svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="2.6"/></svg>
+          </button>
           <button class="icon-btn" id="detailClose" type="button" aria-label="Close">
             <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
           </button>
         </div>
         <div class="chips" id="detailStatus" role="group" aria-label="Shelf"></div>
-        <div class="detail-row">
-          <select id="detailCategory" aria-label="Category"></select>
-        </div>
       </div>
       <div>
         <div class="about" id="about" hidden>
           <p class="short" id="aboutText"></p>
           <button class="btn quiet" id="aboutMore" type="button" hidden>More</button>
         </div>
-        <details class="extra" id="extra">
-          <summary>Rating and notes <span id="extraSum"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></summary>
-          <div class="stars" id="stars" role="group" aria-label="Rating"></div>
-          <form class="note-form" id="noteForm">
-            <textarea id="noteText" required aria-label="Quote or thought" placeholder="Quote or thought"></textarea>
-            <div class="line">
-              <input id="notePage" type="number" inputmode="numeric" min="1" aria-label="Page (optional)" placeholder="Page (optional)" />
-              <button class="btn primary" type="submit">Save note</button>
-            </div>
-          </form>
-          <ul class="notes" id="notes"></ul>
-        </details>
-      </div>
-      <div class="detail-foot">
-        <button class="btn quiet" id="changeCoverBtn" type="button">Change cover</button>
-        <button class="btn quiet" id="editBtn" type="button">Edit details</button>
-        <button class="btn quiet danger" id="removeBtn" type="button">Remove book</button>
+        <div class="card">
+          <div class="detail-row">
+            <label for="detailCategory">Category</label>
+            <select id="detailCategory"></select>
+          </div>
+          <details class="extra" id="extra">
+            <summary>Rating and notes <span id="extraSum"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></summary>
+            <div class="stars" id="stars" role="group" aria-label="Rating"></div>
+            <form class="note-form" id="noteForm">
+              <textarea id="noteText" required aria-label="Quote or thought" placeholder="Quote or thought"></textarea>
+              <div class="line">
+                <input id="notePage" type="number" inputmode="numeric" min="1" aria-label="Page (optional)" placeholder="Page (optional)" />
+                <button class="btn primary" type="submit">Save note</button>
+              </div>
+            </form>
+            <ul class="notes" id="notes"></ul>
+          </details>
+        </div>
       </div>
     </section>
   </main>
 
   <div class="menu" id="menu" popover>
-    <button type="button" id="importBtn">Import Goodreads or backup</button>
-    <button type="button" id="exportBtn">Export backup</button>
-    <button type="button" id="findCoversBtn">Find missing covers</button>
-    <button type="button" id="showMissingBtn">Show books without covers</button>
-    <button type="button" id="syncBtn" hidden>Sync devices</button>
+    <button type="button" id="shelvesBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h3v14H5zM10.5 8h3v11h-3zM16 5h3v14h-3z"/></svg>Edit shelves</button>
+    <hr />
+    <button type="button" id="findCoversBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5h15v13h-15zM5 16l4.5-4.5 4 4 2-2 3.5 3.5M15.5 9.2h.01"/></svg>Find missing covers</button>
+    <button type="button" id="showMissingBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h11v16h-11zM10 12h4"/></svg>Show books without covers</button>
+    <hr />
+    <button type="button" id="importBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19.5h14"/></svg>Import Goodreads or backup</button>
+    <button type="button" id="exportBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 19.5h14"/></svg>Export backup</button>
+    <button type="button" id="syncBtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9A7.5 7.5 0 0 0 5.5 9M5 5v4h4M5 15a7.5 7.5 0 0 0 13.5 0M19 19v-4h-4"/></svg><span id="syncLabel">Sync devices</span></button>
+  </div>
+  <div class="menu" id="bookMenu" popover>
+    <button type="button" id="changeCoverBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5h15v13h-15zM5 16l4.5-4.5 4 4 2-2 3.5 3.5M15.5 9.2h.01"/></svg><span id="changeCoverLabel">Change cover</span></button>
+    <button type="button" id="editBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 19 1-4L16 5l3 3L9 18z"/></svg>Edit details</button>
+    <hr />
+    <button type="button" class="danger" id="removeBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>Remove book</button>
   </div>
   <div class="menu" id="sortMenu" popover role="menu" aria-label="Sort books by"></div>
   <input type="file" id="importInput" accept="application/json,.json,text/csv,.csv" hidden />
@@ -553,11 +618,10 @@
   <dialog id="bookDialog" aria-labelledby="bookDialogTitle">
     <div class="dialog-head">
       <h2 id="bookDialogTitle" tabindex="-1" autofocus>Add book</h2>
-      <button class="btn quiet" type="button" data-close>Close</button>
+      <button class="icon-btn" type="button" aria-label="Close" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </div>
     <div id="lookupBox">
-      <label for="lookup">Search by title, author or ISBN</label>
-      <input id="lookup" type="search" autocomplete="off" />
+      <input id="lookup" type="search" autocomplete="off" aria-label="Search by title, author or ISBN" placeholder="Title, author or ISBN" />
       <p class="hint" id="lookupStatus" role="status"></p>
       <div class="results" id="results"></div>
       <button class="btn quiet" type="button" id="byHandBtn" style="margin-left:-8px">Enter details by hand</button>
@@ -596,7 +660,7 @@
   <dialog id="coverDialog" aria-labelledby="coverDialogTitle">
     <div class="dialog-head">
       <h2 id="coverDialogTitle" tabindex="-1" autofocus>Change cover</h2>
-      <button class="btn quiet" type="button" data-close>Close</button>
+      <button class="icon-btn" type="button" aria-label="Close" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </div>
     <p class="hint" id="coverStatus" role="status"></p>
     <div class="cover-options" id="coverOptions"></div>
@@ -614,7 +678,7 @@
   <dialog id="shelvesDialog" aria-labelledby="shelvesDialogTitle">
     <div class="dialog-head">
       <h2 id="shelvesDialogTitle" tabindex="-1" autofocus>Edit shelves</h2>
-      <button class="btn quiet" type="button" data-close>Close</button>
+      <button class="icon-btn" type="button" aria-label="Close" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </div>
     <p class="hint" id="shelvesHint">Your shelves appear in this order everywhere.</p>
     <ol class="shelf-list" id="shelfList"></ol>
@@ -630,7 +694,7 @@
   <dialog id="syncDialog" aria-labelledby="syncDialogTitle">
     <div class="dialog-head">
       <h2 id="syncDialogTitle" tabindex="-1" autofocus>Sync devices</h2>
-      <button class="btn quiet" type="button" data-close>Close</button>
+      <button class="icon-btn" type="button" aria-label="Close" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </div>
     <p class="hint" id="syncStatus" role="status"></p>
     <form id="syncForm" class="stack">
@@ -1305,7 +1369,6 @@
     }
 
     const SORTS = [["added", "Date added"], ["title", "Title"], ["author", "Author"], ["rating", "Rating"], ["color", "Color"]];
-    const ICON_SORT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14m0 0-3-3m3 3 3-3M17 19V5m0 0-3 3m3-3 3 3"/></svg>';
 
     function render() {
       if (["missing", "none"].includes(prefs.filter) && !books.some(inFilter)) prefs.filter = "all";
@@ -1337,10 +1400,8 @@
         if (row) row.scrollLeft = spots.get(n.dataset.shelf) || 0;
         if (more && !expanded.has(n.dataset.shelf)) more.hidden = row.scrollWidth <= row.clientWidth + 1;
       });
-      $("bar").hidden = !books.length;
-      $("sortBtn").innerHTML = ICON_SORT;
-      $("sortBtn").append(SORTS.find(([k]) => k === prefs.sort)[1]);
-      $("sortBtn").setAttribute("aria-label", `Sorted by ${$("sortBtn").textContent}. Change`);
+      $("sortBtn").hidden = !books.length;
+      $("sortBtn").setAttribute("aria-label", `Sorted by ${SORTS.find(([k]) => k === prefs.sort)[1]}. Change`);
       placeDetail();
     }
 
@@ -1752,7 +1813,7 @@
       $("detailTitle").textContent = book.title;
       $("detailAuthor").textContent = book.author;
       $("detailMeta").textContent = [`${book.pageCount} pages`, book.publisher, book.isbn && `ISBN\u00a0${book.isbn}`].filter(Boolean).join(", ");
-      $("changeCoverBtn").textContent = hasCover(book) ? "Change cover" : "Add cover";
+      $("changeCoverLabel").textContent = hasCover(book) ? "Change cover" : "Add cover";
 
       fillShelfPicker($("detailStatus"), shelfOf(book), (id) => {
         book.status = id;
@@ -1783,7 +1844,13 @@
         renderTabs();
       };
 
-      $("extraSum").textContent = [book.rating && plural(book.rating, "star"), book.notes.length && plural(book.notes.length, "note")].filter(Boolean).join(", ");
+      $("extraSum").replaceChildren(book.notes.length ? plural(book.notes.length, "note") : book.rating ? "" : "Add");
+      if (book.rating) {
+        const stars = el("span", "sum-stars", "★".repeat(book.rating));
+        stars.setAttribute("role", "img");
+        stars.setAttribute("aria-label", plural(book.rating, "star"));
+        $("extraSum").prepend(stars);
+      }
       showAbout(book);
       $("notes").replaceChildren(...book.notes.map((note) => {
         const li = el("li"), body = el("div");
@@ -1939,6 +2006,7 @@
       const ticket = ++lookupTicket;
       if (q.length < 2) { $("results").replaceChildren(); $("lookupStatus").textContent = ""; return; }
       $("lookupStatus").textContent = "Searching…";
+      $("results").replaceChildren(...Array.from({ length: 4 }, loadingRow));
       try {
         const typed = cleanIsbn(q);
         const isIsbn = /^[\dxX\s-]+$/.test(q) && (typed.length === 10 || typed.length === 13);
@@ -1952,39 +2020,87 @@
         $("lookupStatus").textContent = docs.length ? "" : "No matches. Try fewer words, or enter the details by hand.";
         $("results").replaceChildren(...docs.map((doc) => resultRow(doc, isIsbn ? typed : "")));
       } catch {
-        if (ticket === lookupTicket) $("lookupStatus").textContent = "Couldn't reach Open Library. You can enter the details by hand.";
+        if (ticket !== lookupTicket) return;
+        $("results").replaceChildren();
+        $("lookupStatus").textContent = "Couldn't reach Open Library. You can enter the details by hand.";
       }
+    }
+    function loadingRow() {
+      const row = el("div", "hit loading");
+      row.setAttribute("aria-hidden", "true");
+      row.innerHTML = `<span class="result"><span class="thumb"></span><span class="words"><span class="bone" style="width:70%;height:13px"></span>
+        <span class="bone" style="width:45%;height:11px;margin-top:9px"></span></span></span><span class="bone" style="width:88px;height:40px;border-radius:20px"></span>`;
+      return row;
+    }
+
+    // A search result's book, as far as the search can tell.
+    function resultFields(doc, typedIsbn) {
+      const edition = doc.editions?.docs?.[0] || {};
+      const coverId = [edition.cover_i, doc.cover_i].find((n) => n > 0);
+      return {
+        title: doc.title, author: doc.author_name?.[0] || "", pageCount: doc.number_of_pages_median, publisher: edition.publisher?.[0],
+        isbn: typedIsbn || cleanIsbn((edition.isbn || []).find((n) => n.length === 13) || edition.isbn?.[0]),
+        category: pickCategory(doc.subject || [], doc.ddc || []), coverUrl: coverId ? olCover(coverId) : ""
+      };
+    }
+
+    // Beside each result: add it to the first shelf in one tap (tap again to take it back), or say where you already have it.
+    function quickAdd(fields) {
+      const shelfName = (id) => shelfData.items[id].label;
+      const same = (b) => simplify(mainTitle(b.title)) === simplify(mainTitle(fields.title)) && simplify(lastName(b.author)) === simplify(lastName(fields.author));
+      const mine = books.find(same);
+      if (mine) return el("span", "have", `In ${shelfName(shelfOf(mine))}`);
+      const b = el("button", "quick");
+      let added = "";
+      const show = () => {
+        b.innerHTML = ICON(added ? "m6 12.5 4 4 8-9" : "M12 6v12M6 12h12");
+        b.append(el("span", "", shelfName("queued")));
+        b.setAttribute("aria-label", `Add ${fields.title} to ${shelfName("queued")}`);
+        b.setAttribute("aria-pressed", String(Boolean(added)));
+      };
+      b.type = "button";
+      b.onclick = () => {
+        if (added) {
+          books = books.filter((x) => x.id !== added);
+          added = "";
+        } else {
+          const { coverUrl, ...rest } = fields, book = cleanBook({ ...rest, status: "queued" });
+          added = book.id;
+          books.unshift(book);
+          (coverUrl ? chooseCover(book.id, coverUrl).catch(() => {}) : Promise.resolve()).then(() => findCovers());
+        }
+        saveBooks();
+        refresh();
+        show();
+      };
+      show();
+      return b;
     }
 
     function resultRow(doc, typedIsbn) {
-      const edition = doc.editions?.docs?.[0] || {};
-      const coverId = [edition.cover_i, doc.cover_i].find((n) => n > 0);
-      const author = doc.author_name?.[0] || "";
+      const fields = resultFields(doc, typedIsbn), hit = el("div", "hit");
       const row = el("button", "result"), thumb = el("span", "thumb"), text = el("span");
       row.type = "button";
-      if (coverId) {
+      if (fields.coverUrl) {
         const img = el("img");
         img.alt = "";
         img.onerror = () => img.remove();
-        img.src = olCover(coverId).replace("-M.", "-S.");
+        img.src = fields.coverUrl.replace("-M.", "-S.");
         thumb.append(img);
       }
-      text.append(el("strong", "", doc.title), el("small", "", [author, doc.first_publish_year].filter(Boolean).join(", ")));
+      text.append(el("strong", "", doc.title), el("small", "", [fields.author, doc.first_publish_year].filter(Boolean).join(", ")));
       row.append(thumb, text);
       row.onclick = async () => {
         const ticket = ++lookupTicket;
-        const isbn = typedIsbn || cleanIsbn((edition.isbn || []).find((n) => n.length === 13) || edition.isbn?.[0]);
-        fillForm({
-          title: doc.title, author, isbn, pageCount: doc.number_of_pages_median, publisher: edition.publisher?.[0],
-          category: pickCategory(doc.subject || [], doc.ddc || []), coverUrl: coverId ? olCover(coverId) : ""
-        });
+        fillForm(fields);
         showForm(true);
         $("bookSubmit").focus({ preventScroll: true });
-        if (!coverId) guessPreview();
+        if (!fields.coverUrl) guessPreview();
         previewAbout();
-        if (isbn) await fillFromIsbn(isbn, ticket);
+        if (fields.isbn) await fillFromIsbn(fields.isbn, ticket);
       };
-      return row;
+      hit.append(row, quickAdd(fields));
+      return hit;
     }
 
     async function fillFromIsbn(isbn, ticket) {
@@ -2245,16 +2361,18 @@
       };
       $("sortMenu").append(b);
     });
-    [["menu", "menuBtn"], ["sortMenu", "sortBtn"]].forEach(([menu, button]) => {
+    [["menu", "menuBtn"], ["sortMenu", "sortBtn"], ["bookMenu", "bookMenuBtn"]].forEach(([menu, button]) => {
       $(menu).addEventListener("beforetoggle", (e) => {
         if (e.newState !== "open") return;
         const box = $(button).getBoundingClientRect();
-        $(menu).style.top = `${box.bottom + 6}px`;
+        const above = menu === "bookMenu" && box.bottom + 170 > innerHeight;     // no room under the button
+        $(menu).style.top = above ? "auto" : `${box.bottom + 6}px`;
+        $(menu).style.bottom = above ? `${innerHeight - box.top + 6}px` : "auto";
         $(menu).style.right = `${document.documentElement.clientWidth - box.right}px`;
         SORTS.forEach(([key], i) => $("sortMenu").children[i].setAttribute("aria-checked", String(key === prefs.sort)));
       });
     });
-    $("menu").addEventListener("click", () => $("menu").hidePopover());
+    ["menu", "bookMenu"].forEach((id) => $(id).addEventListener("click", () => $(id).hidePopover()));
     $("addBtn").onclick = () => openBookDialog();
     $("shelvesBtn").onclick = () => { closeDetail(false); openShelves(); };
     $("newShelfForm").onsubmit = (e) => {
@@ -2309,6 +2427,24 @@
         const r = d.getBoundingClientRect();
         const outside = e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right;
         if (e.target === d && downOnBackdrop && outside) d.close();
+      };
+      // On a phone, drag the top of the drawer down to close it.
+      const head = d.querySelector(".dialog-head");
+      let from = null;
+      head.onpointerdown = (e) => {
+        if (innerWidth >= 600 || e.target.closest("button")) return;
+        from = e.clientY;
+        head.setPointerCapture(e.pointerId);
+        d.style.transition = "none";
+      };
+      head.onpointermove = (e) => { if (from !== null) d.style.transform = `translateY(${Math.max(0, e.clientY - from)}px)`; };
+      head.onpointerup = head.onpointercancel = (e) => {
+        if (from === null) return;
+        const far = e.type === "pointerup" && e.clientY - from > 90;
+        from = null;
+        d.style.transition = far || lessMotion() ? "" : "transform 0.2s ease-out";
+        d.style.transform = "";
+        if (far) d.close();
       };
     });
     [["fCategory", "Automatic"], ["detailCategory", "No category"]].forEach(([id, blank]) => {
@@ -2396,7 +2532,7 @@
       confirmRemoval: (n) => confirm(`Remove ${plural(n, "book")} from all your devices? Cancel puts them back on this one.`),
       onStatus(s) {
         $("syncBtn").hidden = false;
-        $("syncBtn").textContent = s.state === "error" ? "Sync needs attention" : "Sync devices";
+        $("syncLabel").textContent = s.state === "error" ? "Sync needs attention" : "Sync devices";
         $("syncStatus").textContent = s.message;
         $("syncWho").textContent = s.email ? `Signed in as ${s.email}` : "Signed in";
         $("syncForm").hidden = s.signedIn;

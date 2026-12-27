@@ -6,12 +6,12 @@ A personal reading shelf that runs in the browser. Books stand as spines or cove
 
 ## What it does
 
-- **Shelves:** To read, Reading, Read and Did not finish, plus any you add. Edit shelves sets their names and order. A book sits on one shelf at a time.
+- **Shelves:** To read, Reading, Read and Did not finish, plus any you add. Edit shelves, in the … menu, sets their names and order. A book sits on one shelf at a time.
 - **Categories:** Fiction, Science & nature and so on, filled in automatically and editable on each book.
-- **Add a book:** search by title, author or ISBN, check the details, change the cover if needed.
+- **Add a book:** search by title, author or ISBN. Tap + To read to add a result at once, or tap the book to check its details, shelf and cover first. Results you already own say which shelf they're on.
 - **Descriptions:** looked up when you open a book, and shown when you add one. Some books have none.
 - **Rating and notes:** folded away on each book. Tap to open.
-- **Covers:** found automatically. Change cover lets you pick another, paste a link or use a photo.
+- **Covers:** found automatically. Change cover, in the open book's … menu, lets you pick another, paste a link or use a photo.
 - **Import and export:** Goodreads `.csv` in, Long Shelf backup `.json` in and out. Importing a backup replaces the shelf. Importing from Goodreads only adds books you don't have. On the iPhone Home Screen app, export opens the share sheet: pick Save to Files.
 - **Offline:** opens without a connection once you've visited it.
 - **Sync:** sign in on each device to keep them the same.
@@ -37,6 +37,8 @@ There is no build step. The files here are exactly what runs.
 
 1. Upload the changed files to the GitHub repo. If `index.html` and `sync.js` both changed, upload them together.
 2. GitHub Pages publishes in about a minute. Open the app while online to get the new version.
+
+Changed an icon? Raise `VERSION` in `sw.js` too, so devices drop the saved one. An iPhone keeps the old Home Screen icon until you remove the app and add it again. That can erase the books stored in it, so sync or export a backup first.
 
 ## How it works
 
