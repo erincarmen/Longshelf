@@ -192,16 +192,12 @@
       gap: 18px;
       overflow-x: auto;
       scrollbar-width: none;
-      padding: 4px var(--gutter);
+      padding: 4px var(--gutter) 6px;
     }
     .tabs::-webkit-scrollbar { display: none; }
     .tabs button { min-height: 40px; color: var(--muted); font-weight: 550; white-space: nowrap; flex: none; }
     .tabs button[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
     .count { font-size: 11px; font-weight: 500; margin-left: 3px; vertical-align: 5px; font-variant-numeric: tabular-nums; color: var(--muted); }
-
-    /* Categories scroll; sort stays put at the end of the row */
-    .tab-row { display: flex; align-items: center; padding: 0 var(--gutter) 6px 0; }
-    .tab-row .tabs { flex: 1; min-width: 0; padding-right: 32px; mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
 
     /* ---------- Glass ---------- */
     /* Safari can't bend light the way iOS does, so this is blur, extra color and bright edges. Keep it to a few small things: blur is slow. */
@@ -274,9 +270,8 @@
       scroll-padding: var(--gutter);
     }
     .row::-webkit-scrollbar { display: none; }
-    .row.wrap { flex-wrap: wrap; row-gap: 26px; overflow: visible; }
+    @media (hover: hover) and (pointer: fine) { .row { scrollbar-width: thin; scrollbar-color: #c3c8cd transparent; padding-bottom: 8px; } .row::-webkit-scrollbar { display: initial; } }      /* a mouse needs something to drag */
     .covers .row { gap: 10px; }
-    .covers .row.wrap { row-gap: 22px; }
 
     /* One book has two faces. .open (or .covers on the shelf) shows the cover. */
     .book {
@@ -289,6 +284,7 @@
       background: var(--spine);
       color: var(--spine-ink);
       text-align: left;
+      content-visibility: auto;      /* books off screen cost nothing, so a shelf can be as long as you like */
     }
     .book::after {              /* hairline so white books hold their edge */
       content: "";
@@ -307,13 +303,6 @@
     .shelves.focus.covers .book:not(.open) { filter: blur(calc(1px + var(--far, 1) * 2px)); }     /* bigger pictures need more */
     .shelves.focus .book:not(.open):focus-visible, .shelves.focus.covers .book:not(.open):focus-visible { opacity: 1; filter: none; }
     .shelves.focus .shelf:not(.current) .shelf-head > * { opacity: 0.4; }
-    /* On a wrapped shelf the cover floats over its spot, so no other book has to move. */
-    .spines .wrap .book.open { width: calc(var(--w) * var(--scale) * 1px); margin: 0; overflow: visible; z-index: 2; }
-    .spines .wrap .book .face { left: 50%; right: auto; width: calc(var(--h) * var(--scale) * var(--ratio) * 1px); translate: calc(-50% + var(--shift, 0px)) 0; pointer-events: none; }
-    .spines .wrap .book.open .face { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 14px 40px rgba(15, 20, 25, 0.35); }
-    .spines .wrap .book:not(.open) .face { display: none; }
-    .spines .wrap .book.open::after { display: none; }      /* the spine's edge would show through the cover */
-
     .spine {
       position: absolute;
       inset: 0;
@@ -373,7 +362,7 @@
     .empty p { color: var(--muted); margin-bottom: 18px; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
-    /* ---------- Book details: under the shelf. On a wrapped shelf, a sheet instead ---------- */
+    /* ---------- Book details: under the shelf. A sheet if the book isn't on screen, say after a filter ---------- */
     .detail { padding: 22px var(--gutter) max(32px, env(safe-area-inset-bottom)); }
     .detail.closing { opacity: 0; pointer-events: none; }
     .detail.sheet {
@@ -615,16 +604,14 @@
         <button class="icon-btn glass" id="addBtn" type="button" aria-label="Add book">
           <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
         </button>
+        <button class="icon-btn glass" id="sortBtn" type="button" popovertarget="sortMenu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14m0 0-3-3m3 3 3-3M17 19V5m0 0-3 3m3-3 3 3"/></svg>
+        </button>
         <button class="icon-btn glass" id="menuBtn" type="button" aria-label="More" popovertarget="menu">
           <svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="2.6"/></svg>
         </button>
       </div>
-      <div class="tab-row">
-        <nav class="tabs" id="tabs" aria-label="Categories"></nav>
-        <button class="icon-btn glass" id="sortBtn" type="button" popovertarget="sortMenu">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14m0 0-3-3m3 3 3-3M17 19V5m0 0-3 3m3-3 3 3"/></svg>
-        </button>
-      </div>
+      <nav class="tabs" id="tabs" aria-label="Categories"></nav>
     </header>
     <div class="progress" id="progress" hidden>
       <span id="progressText"></span>
@@ -965,7 +952,6 @@
     let prefs = Object.assign({ view: "spines", filter: "all", sort: "added" }, readJson(PREFS_KEY));
     if (!categoryList().some((c) => c.id === prefs.filter)) prefs.filter = "all";
     if (!["added", "title", "author", "rating", "color"].includes(prefs.sort)) prefs.sort = "added";
-    const expanded = new Set();     // shelves showing all their books
     let query = "";
     let openId = null;
 
@@ -1600,14 +1586,20 @@
       $("viewBtn").setAttribute("aria-label", `Show ${otherView()}`);
 
       const shelves = $("shelves");
-      const spots = new Map([...shelves.querySelectorAll(".shelf")].map((n) => [n.dataset.shelf, n.querySelector(".row")?.scrollLeft || 0]));
+      // Keep each shelf where it was. Covers are wider than spines, so after a swap go by the book at the left edge.
+      const swapped = !shelves.classList.contains(prefs.view), left = (n) => n.getBoundingClientRect().left;
+      const spots = new Map([...shelves.querySelectorAll(".row")].map((row) => {
+        const edge = left(row) + parseFloat(getComputedStyle(row).paddingLeft);
+        const first = swapped && row.scrollLeft > 0 && [...row.children].find((b) => b.getBoundingClientRect().right > edge);
+        return [row.parentNode.dataset.shelf, { x: row.scrollLeft, first: first && first.dataset.id }];
+      }));
       shelves.className = `shelves ${prefs.view}`;
 
       const list = shownBooks();
       if (query || prefs.filter === "missing") {
         // Search results and books without covers: one plain list, whatever their status
         const found = query ? list : list.filter(inFilter);
-        shelves.replaceChildren(found.length ? shelf("found", query ? "Results" : "Books without covers", found, true) : emptyState());
+        shelves.replaceChildren(found.length ? shelf("found", query ? "Results" : "Books without covers", found) : emptyState());
       } else if (!books.length) {
         shelves.replaceChildren(emptyState());
       } else {
@@ -1615,13 +1607,13 @@
         shelves.replaceChildren(...shelfList().map(({ id, label }) => {
           const group = here.filter((b) => shelfOf(b) === id);
           if (!group.length && (id === "dnf" || prefs.filter !== "all")) return null;
-          return shelf(id, label, group, expanded.has(id));
+          return shelf(id, label, group);
         }).filter(Boolean));
       }
       shelves.querySelectorAll(".shelf").forEach((n) => {
-        const row = n.querySelector(".row"), more = n.querySelector(".more");
-        if (row) row.scrollLeft = spots.get(n.dataset.shelf) || 0;
-        if (more && !expanded.has(n.dataset.shelf)) more.hidden = row.scrollWidth <= row.clientWidth + 1;
+        const row = n.querySelector(".row"), spot = spots.get(n.dataset.shelf), first = spot?.first && bookNode(spot.first);
+        if (!row || !spot) return;
+        row.scrollLeft = first && row.contains(first) ? left(first) - left(row) - parseFloat(getComputedStyle(row).paddingLeft) : spot.x;
       });
       $("sortBtn").hidden = !books.length;
       $("sortBtn").setAttribute("aria-label", `Sorted by ${SORTS.find(([k]) => k === prefs.sort)[1]}. Change`);
@@ -1654,7 +1646,7 @@
       $("tabs").scrollLeft = spot;
     }
 
-    function shelf(id, label, list, wrap) {
+    function shelf(id, label, list) {
       const node = el("section", "shelf");
       node.dataset.shelf = id;
       const head = el("div", "shelf-head"), h = el("h2", "", label);
@@ -1665,28 +1657,14 @@
         node.append(el("p", "none", "No books here yet"));
         return node;
       }
-      if (id !== "found") {
-        const more = el("button", "btn quiet more", wrap ? "Show less" : "Show all");
-        more.type = "button";
-        more.setAttribute("aria-label", `${more.textContent}: ${label}`);
-        more.onclick = () => {
-          closeDetail(false);
-          if (!expanded.delete(id)) expanded.add(id);
-          render();
-          const now = $("shelves").querySelector(`[data-shelf="${id}"]`);
-          now.querySelector(".more").focus({ preventScroll: true });
-          if (now.getBoundingClientRect().top < chrome()) now.scrollIntoView();
-        };
-        if (id === "queued") {
-          const pick = el("button", "btn quiet pick-btn", "Pick for me");
-          pick.type = "button";
-          pick.insertAdjacentHTML("afterbegin", ICON("M4 7h3c5 0 5 10 10 10h3m0 0-3-3m3 3-3 3M4 17h3c2 0 3.2-1.6 4.2-3.5M13 9c1-1.3 2.300-2 4-2h3m0 0-3-3m3 3-3 3"));
-          pick.onclick = openPicker;
-          head.append(pick);
-        }
-        head.append(more);
+      if (id === "queued") {
+        const pick = el("button", "btn quiet pick-btn", "Pick for me");
+        pick.type = "button";
+        pick.insertAdjacentHTML("afterbegin", ICON("M4 7h3c5 0 5 10 10 10h3m0 0-3-3m3 3-3 3M4 17h3c2 0 3.2-1.6 4.2-3.5M13 9c1-1.3 2.3-2 4-2h3m0 0-3-3m3 3-3 3"));
+        pick.onclick = openPicker;
+        head.append(pick);
       }
-      const row = el("div", "row" + (wrap ? " wrap" : ""));
+      const row = el("div", "row");
       row.append(...list.map(bookButton));
       node.append(row);
       return node;
@@ -2215,7 +2193,6 @@
     function setFilter(id) {
       closeDetail(false);
       prefs.filter = id;
-      expanded.clear();
       hideFinder();
       savePrefs();
       render();
@@ -2263,10 +2240,9 @@
     new ResizeObserver(measureChrome).observe(header);
     window.addEventListener("resize", measureChrome);
 
-    // Under the shelf when it's a single row; as a sheet when the shelf wraps.
+    // Under its shelf, or as a sheet if the book isn't on any shelf in view.
     function placeDetail() {
-      const node = openId && bookNode(openId), row = node?.closest(".row");
-      const sheet = Boolean(openId) && (!row || row.classList.contains("wrap"));
+      const node = openId && bookNode(openId), sheet = Boolean(openId) && !node;
       $("detail").classList.toggle("sheet", sheet);
       document.body.classList.toggle("has-sheet", sheet);
       let below = false;
@@ -2276,11 +2252,6 @@
       }
       $("detail").style.minHeight = openId && !sheet ? `${innerHeight - node.closest(".shelf").offsetHeight - 24 - chrome()}px` : "";
       fadeOthers(node);
-      if (sheet && node) {                   // keep a floating cover on screen
-        const box = node.getBoundingClientRect(), half = coverWidth(node) / 2, mid = box.left + box.width / 2;
-        const right = innerWidth - (innerWidth >= 800 ? 380 : 0) - 14;
-        node.style.setProperty("--shift", `${Math.min(Math.max(mid, half + 14), right - half) - mid}px`);
-      }
     }
 
     // Fade everything but the open book, so it's clear which one the text belongs to.
@@ -2305,7 +2276,7 @@
     // It only drifts as far as needed to keep the whole cover in view.
     function glide(node, from, opening) {
       const row = node.closest(".row");
-      if (row.classList.contains("wrap") || !from) return;
+      if (!from) return;
       const box = row.getBoundingClientRect(), goal = opening ? coverWidth(node) : from.width;
       const start = from.left + from.width / 2;
       const low = Math.max(box.left, 0) + 20 + goal / 2, high = Math.min(box.right, innerWidth) - 20 - goal / 2;
@@ -2327,17 +2298,8 @@
 
     // Move the page only when the open book would otherwise be hard to see.
     function showOpenBook(node) {
-      const wrapped = node.closest(".wrap"), box = node.getBoundingClientRect();
-      const top = window.scrollY + (wrapped ? box.top : node.closest(".shelf").getBoundingClientRect().top);
-      if (wrapped) {
-        const head = node.closest(".shelf").querySelector(".shelf-head");
-        const roof = getComputedStyle(head).position === "sticky" ? chrome() + head.offsetHeight : 0;
-        const floor = innerWidth < 800 ? innerHeight * 0.48 : innerHeight;
-        if (box.top < roof + 12 || box.bottom > floor - 12) movePage(top - roof - Math.max(12, (floor - roof - box.height) / 2));
-      } else {
-        const shelfBox = node.closest(".shelf").getBoundingClientRect();
-        if (shelfBox.top < chrome() || shelfBox.bottom > chrome() + (innerHeight - chrome()) * 0.62) movePage(top - chrome() - 8);
-      }
+      const box = node.closest(".shelf").getBoundingClientRect();
+      if (box.top < chrome() || box.bottom > chrome() + (innerHeight - chrome()) * 0.62) movePage(window.scrollY + box.top - chrome() - 8);
     }
     function movePage(to, then) {
       const from = window.scrollY, began = performance.now(), ticket = ++pageMove;

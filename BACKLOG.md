@@ -23,6 +23,7 @@
 
 ## Done
 
+- 2026-12-27: Every shelf is one long row (no more Show all), and sort moved up beside Add book.
 - 2026-12-27: Edit shelves and Edit categories rebuilt around one list to drag, rename and remove from. Glass and matching pill shapes in every drawer.
 - 2026-12-27: Glass buttons and menus, with view and search at the bottom of the screen.
 - 2026-12-27: Edit categories: rename, add and remove, including all the empty ones at once.
