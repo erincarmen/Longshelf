@@ -23,6 +23,7 @@
 
 ## Done
 
+- 2026-12-27: Glass buttons and menus, with view and search at the bottom of the screen.
 - 2026-12-27: Edit categories: rename, add and remove, including all the empty ones at once.
 - 2026-12-27: Pick for me and the Up next shelf, sort by page count, unknown page counts shown as a dash instead of 260.
 - 2026-12-27: new app icon, one-tap add from search, "already on your shelf" note, drag-to-close drawers, tidier book details and menus. The header stays at the top while you scroll, with the current shelf's name under it. Opening a book blurs the others. Changes can be published to GitHub by Claude instead of by hand.
