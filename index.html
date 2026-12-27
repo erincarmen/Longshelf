@@ -155,6 +155,8 @@
     .shelf-list li { display: flex; align-items: center; gap: 2px; padding: 4px 0; }
     .shelf-list input { flex: 1; min-width: 0; margin-right: 6px; }
     .shelf-list :disabled { opacity: 0.25; }
+    .shelf-list .held { min-width: 24px; text-align: right; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    #categoryList { margin-top: 10px; }
 
     /* ---------- Header ---------- */
     /* Stays at the top while the shelves scroll under it. --chrome is its height, kept up to date in the code. */
@@ -640,6 +642,7 @@
 
   <div class="menu" id="menu" popover>
     <button type="button" id="shelvesBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h3v14H5zM10.5 8h3v11h-3zM16 5h3v14h-3z"/></svg>Edit shelves</button>
+    <button type="button" id="categoriesBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 4.5h7l8 8-7 7-8-8zM8.5 8.5h.01"/></svg>Edit categories</button>
     <hr />
     <button type="button" id="findCoversBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5h15v13h-15zM5 16l4.5-4.5 4 4 2-2 3.5 3.5M15.5 9.2h.01"/></svg>Find missing covers</button>
     <button type="button" id="showMissingBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h11v16h-11zM10 12h4"/></svg>Show books without covers</button>
@@ -748,6 +751,23 @@
     </form>
   </dialog>
 
+  <dialog id="categoriesDialog" aria-labelledby="categoriesDialogTitle">
+    <div class="dialog-head">
+      <h2 id="categoriesDialogTitle" tabindex="-1" autofocus>Edit categories</h2>
+      <button class="icon-btn" type="button" aria-label="Close" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+    <form id="newCategoryForm">
+      <label for="newCategory">New category</label>
+      <div class="url-line">
+        <input id="newCategory" maxlength="40" autocomplete="off" placeholder="Travel" required />
+        <button class="btn primary" type="submit">Add</button>
+      </div>
+    </form>
+    <p class="hint" id="categoriesHint" role="status"></p>
+    <button class="btn" type="button" id="emptyCategoriesBtn"></button>
+    <ul class="shelf-list" id="categoryList"></ul>
+  </dialog>
+
   <dialog id="syncDialog" aria-labelledby="syncDialogTitle">
     <div class="dialog-head">
       <h2 id="syncDialogTitle" tabindex="-1" autofocus>Sync devices</h2>
@@ -788,7 +808,8 @@
       { id: "dnf", label: "Did not finish" }
     ];
 
-    // One category per book. To add your own, add a line here: ["travel", "Travel"].
+    // One category per book. These are the ones the app can recognize by itself. People rename, remove and add
+    // to them in Edit categories; use categoryList() and categoryOf(book) to respect that.
     const CATEGORIES = [
       ["fiction", "Fiction"], ["scifi", "Sci-fi & fantasy"], ["mystery", "Mystery & thriller"], ["horror", "Horror"],
       ["romance", "Romance"], ["young", "Young readers"], ["memoir", "Memoir"], ["mind", "Self & mind"],
@@ -826,19 +847,20 @@
       const factual = /^[0-79]/.test(dewey[0] || "");
       const novel = !factual && (dewey.some((d) => /^\[fic\]|^8\d3/i.test(d)) ||
         words.some((t) => /\bfiction\b|\bnovels?\b|romance|litrpg|fantasy/.test(t) && !/non-?fiction|history and criticism/.test(t)));
-      const votes = new Map();
+      const votes = new Map(), kept = new Set(categoryList().map((c) => c.id));
+      const best = () => [...votes].filter(([id]) => kept.has(id)).sort((a, b) => b[1] - a[1])[0]?.[0];
       for (const [id, clue] of novel ? FICTION_CLUES : FACT_CLUES) {
         const n = words.filter((t) => clue.test(t)).reduce((sum, t) => sum + (t.startsWith("genre:") ? 3 : 1), 0);
         // One stray tag isn't enough to call a novel horror or romance.
         const enough = !novel || (id === "romance" ? n >= 3 : (n >= 2 && n / words.length >= 0.08) || n / words.length >= 0.2);
         if (n && enough) votes.set(id, n);
       }
-      if (novel) return ([...votes].sort((a, b) => b[1] - a[1])[0] || ["fiction"])[0];
+      if (novel) return best() || (kept.has("fiction") ? "fiction" : "");
       for (const d of dewey.slice(0, 1)) {
         const hit = DEWEY.find(([clue]) => clue.test(d));
         if (hit) votes.set(hit[1], (votes.get(hit[1]) || 0) + 3);
       }
-      return ([...votes].sort((a, b) => b[1] - a[1])[0] || [""])[0];
+      return best() || "";
     }
 
     // Used for the spine until a real cover is found.
@@ -876,7 +898,7 @@
     let books = loadBooks();
     let shelfData = cleanShelves(readJson(SHELVES_KEY));
     let prefs = Object.assign({ view: "spines", filter: "all", sort: "added" }, readJson(PREFS_KEY));
-    if (!CATEGORIES.some((c) => c.id === prefs.filter)) prefs.filter = "all";
+    if (!categoryList().some((c) => c.id === prefs.filter)) prefs.filter = "all";
     if (!["added", "title", "author", "rating", "color"].includes(prefs.sort)) prefs.sort = "added";
     const expanded = new Set();     // shelves showing all their books
     let query = "";
@@ -902,7 +924,7 @@
         pageCount: Number(b.pageCount) > 0 ? Number(b.pageCount) : null,      // null: nobody knows
         height: Math.min(230, Math.max(160, Number(b.height) || 198)),
         status: /^[\w-]{1,80}$/.test(b.status || "") ? b.status : "queued",
-        category: CATEGORIES.some((c) => c.id === b.category) ? b.category : "",
+        category: /^[\w-]{1,80}$/.test(b.category || "") ? b.category : "",     // may be one that's removed, or not synced yet
         rating: Math.max(0, Math.min(5, Number(b.rating) || 0)),
         notes: (Array.isArray(b.notes) ? b.notes : []).filter((n) => n && n.text)
       };
@@ -913,7 +935,8 @@
     }
 
     /* Shelves. Each one remembers when it last changed (t), so two devices can compare notes:
-       { items: { id: { label, t, gone } }, order: [id, ...], orderT } */
+       { items: { id: { label, t, gone } }, order: [id, ...], orderT, cats }
+       cats holds the categories someone renamed, removed or added, in the same form as items. */
     function cleanShelves(raw) {
       const items = {};
       for (const s of STATUSES) items[s.id] = { label: s.label, t: 0 };
@@ -923,14 +946,22 @@
         if (s.gone && !STATUSES.some((b) => b.id === id)) items[id].gone = true;
       }
       const order = [...new Set([...(Array.isArray(raw?.order) ? raw.order : []), ...Object.keys(items)])].filter((id) => Object.hasOwn(items, id));
-      return { items, order, orderT: Number(raw?.orderT) || 0 };
+      const cats = {};
+      for (const [id, k] of Object.entries(raw?.cats || {})) {
+        if (/^[\w-]{1,80}$/.test(id) && k?.label) cats[id] = { label: String(k.label).slice(0, 40), t: Number(k.t) || 0, ...(k.gone ? { gone: true } : {}) };
+      }
+      return { items, order, orderT: Number(raw?.orderT) || 0, ...(Object.keys(cats).length ? { cats } : {}) };
     }
     // Shelf by shelf, the newest change wins. A shelf only one side has is always kept.
     function mergeShelves(mine, theirs) {
-      const items = { ...mine.items };
-      for (const [id, s] of Object.entries(theirs.items)) if (!items[id] || s.t >= items[id].t) items[id] = s;
+      const newest = (a = {}, b = {}) => {
+        const both = { ...a };
+        for (const [id, s] of Object.entries(b)) if (!both[id] || s.t >= both[id].t) both[id] = s;
+        return both;
+      };
+      const items = newest(mine.items, theirs.items), cats = newest(mine.cats, theirs.cats);
       const [first, second] = theirs.orderT >= mine.orderT ? [theirs, mine] : [mine, theirs];
-      return cleanShelves({ items, order: [...first.order, ...second.order], orderT: first.orderT });
+      return cleanShelves({ items, order: [...first.order, ...second.order], orderT: first.orderT, cats });
     }
     function storeShelves(next) {
       shelfData = next;
@@ -960,6 +991,25 @@
     function shelfOf(book) {
       const s = shelfData.items[book.status];
       return s && !s.gone ? book.status : "queued";
+    }
+    // Built-in categories first, then added ones from A to Z.
+    function categoryList() {
+      const cats = shelfData.cats || {};
+      const own = Object.entries(cats).filter(([id]) => !CATEGORIES.some((c) => c.id === id)).map(([id, k]) => ({ id, label: k.label }))
+        .sort((a, b) => a.label.localeCompare(b.label));
+      return [...CATEGORIES.map((c) => ({ id: c.id, label: cats[c.id]?.label || c.label })), ...own].filter((c) => !cats[c.id]?.gone);
+    }
+    // Removing a category leaves its name on the book, so adding it again brings the book back.
+    function categoryOf(book) {
+      return categoryList().some((c) => c.id === book.category) ? book.category : "";
+    }
+    function saveCategory(id, change) {
+      const now = shelfData.cats?.[id] || CATEGORIES.find((c) => c.id === id) || {};
+      shelfData.cats = { ...shelfData.cats, [id]: { label: now.label, ...change, t: Date.now() } };
+    }
+    function fillCategories(id, blank, value) {
+      $(id).replaceChildren(new Option(blank, ""), ...categoryList().map((c) => new Option(c.label, c.id)));
+      $(id).value = value;
     }
     function addShelf(label, id = makeId()) {
       shelfData.items[id] = { label, t: Date.now() };
@@ -1467,7 +1517,7 @@
 
     function render() {
       if (["missing", "none"].includes(prefs.filter) && !books.some(inFilter)) prefs.filter = "all";
-      if (CATEGORIES.some((c) => c.id === prefs.filter) && !books.some(inFilter)) prefs.filter = "all";
+      if (!["all", "missing", "none"].includes(prefs.filter) && !books.some(inFilter)) prefs.filter = "all";
       renderTabs();
       document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === prefs.view)));
 
@@ -1503,14 +1553,14 @@
     function inFilter(book) {
       if (prefs.filter === "all") return true;
       if (prefs.filter === "missing") return !hasCover(book);
-      if (prefs.filter === "none") return !book.category;
-      return book.category === prefs.filter;
+      if (prefs.filter === "none") return !categoryOf(book);
+      return categoryOf(book) === prefs.filter;
     }
 
     function renderTabs() {
-      const count = (id) => books.filter((b) => b.category === id).length;
+      const count = (id) => books.filter((b) => categoryOf(b) === id).length;
       const tabs = [{ id: "all", label: "All", n: books.length },
-        ...CATEGORIES.map((c) => ({ ...c, n: count(c.id) })).filter((c) => c.n).sort((a, b) => b.n - a.n)];
+        ...categoryList().map((c) => ({ ...c, n: count(c.id) })).filter((c) => c.n).sort((a, b) => b.n - a.n)];
       const loose = count("");
       if (loose && loose < books.length) tabs.push({ id: "none", label: "Uncategorized", n: loose });
       if (prefs.filter === "missing") tabs.push({ id: "missing", label: "No cover", n: books.filter((b) => !hasCover(b)).length });
@@ -1577,8 +1627,8 @@
       picks = [];
       passed = new Set();
       pickId = lastKind = null;
-      const kinds = new Set(books.filter(inQueue).map((b) => b.category));
-      $("pickCategory").replaceChildren(new Option("Any category", ""), ...CATEGORIES.filter((c) => kinds.has(c.id)).map((c) => new Option(c.label, c.id)));
+      const kinds = new Set(books.filter(inQueue).map(categoryOf));
+      $("pickCategory").replaceChildren(new Option("Any category", ""), ...categoryList().filter((c) => kinds.has(c.id)).map((c) => new Option(c.label, c.id)));
       $("pickCategory").value = kinds.has(prefs.filter) ? prefs.filter : "";      // start from the category you're looking at
       $("pickLength").value = "";
       $("pickDialog").showModal();
@@ -1587,10 +1637,10 @@
     const lengthOf = (b) => (!b.pageCount ? "unknown" : b.pageCount < 250 ? "short" : b.pageCount <= 400 ? "medium" : "long");
     function nextPick() {
       const size = $("pickLength").value, kind = $("pickCategory").value;
-      const fits = books.filter((b) => inQueue(b) && !passed.has(b.id) && (!kind || b.category === kind) && (!size || lengthOf(b) === size));
+      const fits = books.filter((b) => inQueue(b) && !passed.has(b.id) && (!kind || categoryOf(b) === kind) && (!size || lengthOf(b) === size));
       const current = fits.find((b) => b.id === pickId);
       if (current) return current;
-      const fresh = fits.filter((b) => b.category !== lastKind), pool = fresh.length ? fresh : fits;    // not the same category twice running
+      const fresh = fits.filter((b) => categoryOf(b) !== lastKind), pool = fresh.length ? fresh : fits;    // not the same category twice running
       return pool[Math.floor(Math.random() * pool.length)];
     }
     function moveBook(book, id) {
@@ -1644,7 +1694,7 @@
         return focusPick(title);
       }
       const cover = el("div", "pick-cover"), words = el("div", "pick-words"), title = el("h3", "", book.title);
-      const kind = CATEGORIES.find((c) => c.id === book.category)?.label;
+      const kind = categoryList().find((c) => c.id === categoryOf(book))?.label;
       const box = el("div", "about"), text = el("p", "short waiting"), more = button("More", "btn quiet", () => { more.textContent = text.classList.toggle("short") ? "More" : "Less"; });
       const plain = () => cover.replaceChildren(coverFace({ ...book, coverUrl: "" }).firstChild);
       cover.style.setProperty("--spine", book.spineColor);
@@ -1663,8 +1713,8 @@
         more.hidden = text.scrollHeight <= text.clientHeight + 2;
       });
       actions.replaceChildren(
-        button("Skip", "btn", () => { passed.add(book.id); lastKind = book.category; showPick(); }),
-        button(`Add to ${nextLabel()}`, "btn primary", () => { picks.push(book.id); lastKind = book.category; moveBook(book, NEXT); showPick(picks.length === GOAL); }));
+        button("Skip", "btn", () => { passed.add(book.id); lastKind = categoryOf(book); showPick(); }),
+        button(`Add to ${nextLabel()}`, "btn primary", () => { picks.push(book.id); lastKind = categoryOf(book); moveBook(book, NEXT); showPick(picks.length === GOAL); }));
       focusPick(title);
     }
     function focusPick(title) {      // so a screen reader reads out each new book
@@ -1758,6 +1808,73 @@
       Object.assign(shelfData.items[s.id], { gone: true, t: Date.now() });
       saveShelves();
       fillShelfList();
+    }
+
+    const CATEGORY_HINT = "New books are sorted into these automatically. Ones you add yourself are filled in by hand, on each book.";
+    const heldBy = (id) => books.filter((b) => categoryOf(b) === id).length;
+    function openCategories() {
+      closeDetail(false);
+      $("newCategory").value = "";
+      $("categoriesHint").textContent = CATEGORY_HINT;
+      fillCategoryList();
+      $("categoriesDialog").showModal();
+      $("categoriesDialog").scrollTop = 0;
+    }
+    function fillCategoryList() {
+      const list = categoryList(), empty = list.filter((c) => !heldBy(c.id));
+      $("emptyCategoriesBtn").hidden = !empty.length;
+      $("emptyCategoriesBtn").textContent = empty.length === 1 ? "Remove 1 empty category" : `Remove ${empty.length} empty categories`;
+      $("emptyCategoriesBtn").onclick = () => {
+        if (!confirm(`Remove ${empty.length === 1 ? "1 empty category" : `${empty.length} empty categories`}? No books change, and you can add any of them again.`)) return;
+        empty.forEach((c) => saveCategory(c.id, { label: c.label, gone: true }));
+        saveShelves();
+        fillCategoryList();
+        $("newCategory").blur();
+        $("categoriesDialogTitle").focus();
+      };
+      $("categoryList").replaceChildren(...list.map((c, i) => {
+        const li = el("li"), name = el("input"), n = heldBy(c.id), held = el("span", "held", n), remove = el("button", "icon-btn");
+        name.value = c.label;
+        name.maxLength = 40;
+        name.setAttribute("aria-label", `Name of ${c.label}`);
+        name.onchange = () => {
+          const label = name.value.trim(), taken = list.some((x) => x.id !== c.id && simplify(x.label) === simplify(label));
+          if (!label || taken) {
+            name.value = c.label;
+            if (taken) $("categoriesHint").textContent = `You already have ${label}.`;
+            return;
+          }
+          saveCategory(c.id, { label });
+          saveShelves();
+          fillCategoryList();
+        };
+        held.setAttribute("aria-label", plural(n, "book"));
+        held.setAttribute("role", "img");
+        remove.type = "button";
+        remove.innerHTML = ICON("M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12");
+        remove.setAttribute("aria-label", `Remove ${c.label}`);
+        remove.onclick = () => {
+          if (n && !confirm(`Remove “${c.label}”? Its ${plural(n, "book")} will have no category. Adding ${c.label} again brings ${n === 1 ? "it" : "them"} back.`)) return;
+          saveCategory(c.id, { label: c.label, gone: true });
+          saveShelves();
+          fillCategoryList();
+          const rows = $("categoryList").querySelectorAll("button");
+          (rows[Math.min(i, rows.length - 1)] || $("newCategory")).focus({ preventScroll: true });
+        };
+        li.append(name, held, remove);
+        return li;
+      }));
+    }
+    function addCategory(label) {
+      const same = (x) => simplify(x) === simplify(label);
+      if (categoryList().some((c) => same(c.label))) return `You already have ${label}.`;
+      const cats = shelfData.cats || {};
+      const back = Object.keys(cats).find((id) => cats[id].gone && (same(cats[id].label) || same(CATEGORIES.find((c) => c.id === id)?.label || "")));
+      const plain = `own-${simplify(label).replace(/[^\w]+/g, "-").slice(0, 60)}`;      // the same on every device, so two don't make twins
+      saveCategory(back || (plain === "own-" || cats[plain] ? makeId() : plain), { label });
+      saveShelves();
+      fillCategoryList();
+      return `Added ${label}.`;
     }
 
     function emptyState() {
@@ -2055,7 +2172,7 @@
         return b;
       }));
 
-      $("detailCategory").value = book.category;
+      fillCategories("detailCategory", "No category", categoryOf(book));
       $("detailCategory").onchange = (e) => {
         book.category = e.target.value;
         saveBooks();
@@ -2186,7 +2303,7 @@
       $("fPages").value = book.pageCount || "";
       $("fPublisher").value = book.publisher || "";
       $("fIsbn").value = book.isbn || "";
-      $("fCategory").value = book.category || "";
+      fillCategories("fCategory", "Automatic", categoryOf(book));
       const h = book.height || 198;
       $("fHeight").value = String(h <= 190 ? 182 : h >= 206 ? 214 : 198);
       setFormStatus("queued");
@@ -2609,6 +2726,14 @@
     $("addBtn").onclick = () => openBookDialog();
     $("pickLength").onchange = $("pickCategory").onchange = () => showPick();
     $("shelvesBtn").onclick = () => { closeDetail(false); openShelves(); };
+    $("categoriesBtn").onclick = openCategories;
+    $("newCategoryForm").onsubmit = (e) => {
+      e.preventDefault();
+      const label = $("newCategory").value.trim();
+      if (!label) return;
+      $("categoriesHint").textContent = addCategory(label);
+      $("newCategory").value = "";
+    };
     $("newShelfForm").onsubmit = (e) => {
       e.preventDefault();
       const label = $("newShelf").value.trim();
@@ -2680,9 +2805,6 @@
         d.style.transform = "";
         if (far) d.close();
       };
-    });
-    [["fCategory", "Automatic"], ["detailCategory", "No category"]].forEach(([id, blank]) => {
-      $(id).append(new Option(blank, ""), ...CATEGORIES.map((c) => new Option(c.label, c.id)));
     });
     $("lookup").oninput = (e) => { clearTimeout(lookupTimer); lookupTimer = setTimeout(() => lookup(e.target.value), 350); };
     $("lookup").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(lookupTimer); lookup(e.target.value); } };
