@@ -26,6 +26,11 @@
       --star: #d98a00;
       --low: max(22px, env(safe-area-inset-bottom));      /* where the floating buttons rest */
       --gutter: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));   /* clears the iPhone camera in landscape */
+      /* Corners. Things you tap or type in are pills; things that hold them are cards, menus and drawers. Books stay square. */
+      --pill: 999px;
+      --card: 22px;
+      --drawer: 30px;
+      --hair: rgba(15, 20, 25, 0.1);
       --scale: 1;              /* shelf size multiplier, larger on desktop */
       --ease: cubic-bezier(0.2, 0, 0, 1);
       --glide: cubic-bezier(0.25, 0.7, 0.25, 1);
@@ -55,8 +60,8 @@
     button { appearance: none; border: 0; background: none; padding: 0; cursor: pointer; }
     .btn {
       min-height: 40px;
-      padding: 0 16px;
-      border-radius: 10px;
+      padding: 0 18px;
+      border-radius: var(--pill);
       background: var(--well);
       font-weight: 550;
       font-size: 14px;
@@ -69,7 +74,7 @@
       height: 40px;
       display: grid;
       place-items: center;
-      border-radius: 10px;
+      border-radius: var(--pill);
       flex: none;
     }
     svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; display: block; }
@@ -78,25 +83,26 @@
       .btn.primary:hover { background: #33373c; }
     }
 
-    label, .label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+    label, .label { display: block; font-size: 13px; color: var(--muted); margin: 0 0 5px 4px; }
+    :is(input, select, textarea):focus-visible { outline-width: 1.5px; outline-offset: 0; }
     input, select, textarea {
       width: 100%;
       height: 44px;
       appearance: none;
       border: 1px solid var(--field-line);
-      border-radius: 10px;
+      border-radius: var(--pill);
       background: var(--surface);
-      padding: 8px 11px;
+      padding: 8px 16px;
       font-size: 16px;          /* under 16px, iPhone zooms the page on focus */
     }
     input[type="number"] { -moz-appearance: textfield; }
     input::-webkit-inner-spin-button, input::-webkit-search-decoration { appearance: none; }
     select {
-      padding-right: 34px;
+      padding-right: 38px;
       text-overflow: ellipsis;
       white-space: nowrap;
       cursor: pointer;
-      background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c6269' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 9px center / 20px;
+      background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c6269' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 13px center / 20px;
     }
     /* Browsers that allow it get a menu that matches the app; the rest open their own. */
     @supports (appearance: base-select) {
@@ -105,31 +111,68 @@
       select::picker-icon { display: none; }
       ::picker(select) {
         border: 0;
-        border-radius: 14px;
-        padding: 6px;
+        border-radius: var(--card);
+        padding: 8px;
         margin-block: 6px;
-        background: var(--surface);
-        box-shadow: 0 0 0 1px rgba(15, 20, 25, 0.06), 0 12px 40px rgba(15, 20, 25, 0.18);
+        background: rgba(250, 251, 252, 0.9);
+        backdrop-filter: blur(26px) saturate(1.9);
+        box-shadow: 0 0 0 0.5px var(--hair), 0 12px 40px rgba(15, 20, 25, 0.18);
       }
-      option { min-height: 40px; padding: 0 10px; border-radius: 8px; font-size: 15px; }
+      option { min-height: 40px; padding: 0 14px; border-radius: var(--pill); font-size: 15px; }
       option:checked { font-weight: 650; }
-      option:hover, option:focus-visible { background: var(--bg); outline: none; }
+      option:hover, option:focus-visible { background: rgba(15, 20, 25, 0.06); outline: none; }
     }
-    textarea { height: auto; min-height: 84px; resize: vertical; display: block; }
+    textarea { height: auto; min-height: 84px; resize: vertical; display: block; border-radius: var(--card); padding: 12px 16px; }
     ::placeholder { color: #6d747c; }
 
     /* Pick one of any number of shelves */
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .chips button { min-height: 38px; max-width: 100%; padding: 0 13px; border-radius: 19px; background: var(--well); color: var(--muted); font-size: 13px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .chips button { min-height: 38px; max-width: 100%; padding: 0 13px; border-radius: var(--pill); background: var(--well); color: var(--muted); font-size: 13px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .chips button[aria-pressed="true"] { background: var(--ink); color: #fff; }
     .chips .new { background: none; box-shadow: inset 0 0 0 1px var(--field-line); }
 
-    .shelf-list { list-style: none; margin: 0 0 16px; padding: 0; }
-    .shelf-list li { display: flex; align-items: center; gap: 2px; padding: 4px 0; }
-    .shelf-list input { flex: 1; min-width: 0; margin-right: 6px; }
-    .shelf-list :disabled { opacity: 0.25; }
-    .shelf-list .held { min-width: 24px; text-align: right; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
-    #categoryList { margin-top: 10px; }
+    /* Edit shelves and Edit categories */
+    .add-line { display: flex; align-items: center; height: 54px; padding: 0 6px 0 17px; background: var(--surface); border-radius: var(--pill); box-shadow: 0 0 0 0.5px var(--hair), 0 2px 10px rgba(15, 20, 25, 0.06); }
+    .add-line:focus-within { box-shadow: 0 0 0 1.5px var(--ink); }
+    .add-line svg { flex: none; }
+    .add-line input { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 0 10px; }
+    .add-line .btn { min-height: 42px; }
+    .add-line:has(input:placeholder-shown) .btn { background: var(--well); color: var(--muted); }
+    #shelvesHint, #categoriesHint { margin: 8px 4px 0; }
+    :is(#shelvesHint, #categoriesHint):empty { min-height: 0; margin: 0; }
+    .list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; margin: 14px 0 6px; padding-left: 4px; }
+    .list-head h3 { font-size: 15px; font-weight: 700; outline: none; }
+    .list-head span { font-size: 13px; color: var(--muted); }
+    .list-head .btn { min-height: 36px; font-size: 13px; padding: 0 14px; }
+    .edit-list { list-style: none; margin: 0 0 14px; padding: 0; background: var(--surface); border-radius: var(--card); box-shadow: 0 0 0 0.5px var(--hair), 0 2px 10px rgba(15, 20, 25, 0.05); }
+    .edit-list li { position: relative; display: flex; align-items: center; gap: 2px; min-height: 60px; padding: 6px 6px 6px 17px; background: var(--surface); border-radius: var(--card); }
+    .edit-list li + li::before { content: ""; position: absolute; inset: 0 17px auto; border-top: 1px solid var(--line); }
+    .edit-list .words { flex: 1; min-width: 0; text-align: left; font-weight: 550; line-height: 1.3; overflow-wrap: anywhere; }
+    .edit-list small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+    .edit-list li .icon-btn { color: var(--muted); }
+    .edit-list .grip { touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
+    .edit-list li.open { flex-wrap: wrap; gap: 8px; padding: 12px; }
+    .edit-list li.open input { flex: 1; min-width: 0; background: var(--bg); }
+    .edit-list li.open .actions { flex-basis: 100%; }
+    .edit-list li.open p { flex-basis: 100%; padding: 2px 5px; }
+    .edit-list li.open .btn { min-height: 42px; }
+    .edit-list li.open .btn:disabled { opacity: 0.35; }
+    .btn.remove { background: var(--danger); color: #fff; }
+    /* The row in your hand floats; the others make room */
+    .edit-list.moving li { transition: transform 0.2s var(--ease); }
+    .edit-list li.held { z-index: 2; transition: none !important; box-shadow: 0 0 0 0.5px var(--hair), 0 12px 32px rgba(15, 20, 25, 0.22); }
+    .edit-list.moving li::before { opacity: 0; }
+    .edit-list li.held .grip { color: var(--ink); cursor: grabbing; }
+    /* Three choices in one pill, with a tile that slides to the chosen one */
+    .switch { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); padding: 4px; border-radius: var(--pill); background: var(--well); margin-bottom: 14px; }
+    .switch::before { content: ""; position: absolute; inset: 4px auto 4px 4px; width: calc((100% - 8px) / 3); border-radius: var(--pill); background: #fff; box-shadow: 0 0 0 0.5px var(--hair), 0 2px 8px rgba(15, 20, 25, 0.14); translate: calc(var(--at, 0) * 100%) 0; }
+    .switch button { position: relative; min-height: 38px; font-size: 13px; font-weight: 550; color: var(--muted); border-radius: var(--pill); }
+    .switch button[aria-pressed="true"] { color: var(--ink); font-weight: 650; }
+    .chips .back { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 0.5px var(--hair); display: flex; align-items: center; gap: 5px; }
+    .chips .back svg { width: 14px; height: 14px; }
+    .footnote { font-size: 13px; color: var(--muted); padding: 0 4px; margin-top: 14px; }
+    @media (prefers-reduced-motion: no-preference) { .switch::before { transition: translate 0.35s cubic-bezier(0.3, 1.25, 0.5, 1); } }
+    @media (max-width: 599px) { :is(#categoriesDialog, #shelvesDialog:not(.quick-add))[open] { height: 92dvh; } }
 
     /* ---------- Header ---------- */
     /* Stays at the top while the shelves scroll under it. --chrome is its height, kept up to date in the code. */
@@ -157,9 +200,8 @@
     .count { font-size: 11px; font-weight: 500; margin-left: 3px; vertical-align: 5px; font-variant-numeric: tabular-nums; color: var(--muted); }
 
     /* Categories scroll; sort stays put at the end of the row */
-    .tab-row { display: flex; align-items: center; padding-right: calc(var(--gutter) - 10px); }
+    .tab-row { display: flex; align-items: center; padding: 0 var(--gutter) 6px 0; }
     .tab-row .tabs { flex: 1; min-width: 0; padding-right: 32px; mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
-    #sortBtn svg { translate: 0 2px; }
 
     /* ---------- Glass ---------- */
     /* Safari can't bend light the way iOS does, so this is blur, extra color and bright edges. Keep it to a few small things: blur is slow. */
@@ -169,7 +211,7 @@
       backdrop-filter: blur(14px) saturate(1.9) brightness(1.06);
       box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.75), inset 1.5px 1.5px 1px -1px #fff, inset -1.5px -1.5px 1px -1px rgba(255, 255, 255, 0.95), inset 0 -6px 12px -8px rgba(255, 255, 255, 0.9), 0 0 0 0.5px rgba(15, 20, 25, 0.1), 0 8px 26px rgba(15, 20, 25, 0.17);
     }
-    .icon-btn.glass { border-radius: 50%; position: relative; }
+    .icon-btn.glass { position: relative; }
     .icon-btn.glass::after { content: ""; position: absolute; inset: -4px; }        /* a bigger target than it looks */
     @media (hover: hover) { .icon-btn.glass:hover { background: rgba(255, 255, 255, 0.85); } }
 
@@ -182,13 +224,13 @@
     body:has(#detail:not([hidden])) :is(.floats, .finder), body:has(#finder:not([hidden])) .floats { opacity: 0; translate: 0 90px; visibility: hidden; }
 
     /* The search bar sits just above the keyboard. --keys is the keyboard's height, kept up to date in the code. */
-    .finder { position: fixed; z-index: 5; inset: auto var(--gutter) max(var(--low), calc(var(--keys, 0px) + 10px)); display: flex; align-items: center; max-width: 520px; margin: 0 auto; padding: 5px 5px 5px 18px; border-radius: 29px; background: rgba(255, 255, 255, 0.86); }
+    .finder { position: fixed; z-index: 5; inset: auto var(--gutter) max(var(--low), calc(var(--keys, 0px) + 10px)); display: flex; align-items: center; max-width: 520px; margin: 0 auto; padding: 5px 5px 5px 18px; border-radius: var(--pill); background: rgba(255, 255, 255, 0.86); }
     .finder svg { flex: none; }
     .finder input { flex: 1; min-width: 0; height: 48px; padding: 0 10px; border: 0; background: none; outline: none; appearance: none; }
     .finder input::placeholder { color: #565d65; }
     .finder input::-webkit-search-cancel-button { display: none; }
     .finder:has(input:focus-visible) { outline: 1.5px solid var(--ink); }
-    .finder .icon-btn { width: 48px; height: 48px; border-radius: 50%; }
+    .finder .icon-btn { width: 48px; height: 48px; }
     @media (prefers-reduced-motion: no-preference) {
       .floats { transition: opacity 0.2s, translate 0.35s cubic-bezier(0.3, 1.3, 0.5, 1), visibility 0.2s; }
       #viewBtn svg { transition: opacity 0.2s, rotate 0.4s cubic-bezier(0.3, 1.35, 0.5, 1), scale 0.4s cubic-bezier(0.3, 1.35, 0.5, 1); }
@@ -205,11 +247,12 @@
     .progress-fill { height: 100%; background: var(--ink); transform-origin: left; transform: scaleX(0); transition: transform 0.3s ease-out; }
 
     /* ---------- Shelves ---------- */
-    .shelf-head .btn { min-height: 36px; font-size: 13px; padding: 0 10px; display: flex; align-items: center; gap: 5px; white-space: nowrap; color: var(--muted); }
+    .shelf-head .btn { min-height: 32px; font-size: 13px; padding: 0 12px; display: flex; align-items: center; gap: 5px; white-space: nowrap; position: relative; background: rgba(255, 255, 255, 0.72); box-shadow: inset 0 0 0 0.5px #fff, 0 0 0 0.5px var(--hair), 0 2px 8px rgba(15, 20, 25, 0.07); }
+    .shelf-head .btn::after { content: ""; position: absolute; inset: -6px 0; }
     .shelf { min-width: 0; margin-top: 22px; }
     .shelves .shelf:first-child { margin-top: 10px; }
     .shelf.below { display: none; }       /* an open book's details take the place of the shelves under it */
-    .shelf-head { display: flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 calc(var(--gutter) - 10px) 0 var(--gutter); }
+    .shelf-head { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 var(--gutter); }
     /* Each shelf's name waits under the header until the next shelf pushes it away. Books blur beneath both. */
     .shelf-head { position: sticky; top: var(--chrome, 0px); z-index: 3; isolation: isolate; }
     header::before, .shelf-head::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(244, 245, 246, 0.8); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); }
@@ -337,8 +380,8 @@
       position: fixed;
       inset: auto 0 0;
       height: 52dvh;
-      background: var(--surface);
-      border-radius: 18px 18px 0 0;
+      background: var(--bg);
+      border-radius: var(--drawer) var(--drawer) 0 0;
       box-shadow: var(--sheet-shadow);
       overflow-y: auto;
       overscroll-behavior: contain;
@@ -358,11 +401,9 @@
     .stars { display: flex; margin: 0 0 10px -8px; }
     .stars button { width: 40px; height: 40px; font-size: 23px; line-height: 1; color: #b9bfc6; }
     .stars button.on { color: var(--star); }
-    .detail-head .icon-btn { margin-top: -6px; }
-    #detailClose { margin: -6px -10px 0 -8px; }
+    .detail-head .icon-btn { margin-top: -4px; }
     /* Category, rating and notes share one card, a line between each */
-    .card { background: var(--surface); border-radius: 14px; box-shadow: 0 0 0 1px rgba(15, 20, 25, 0.07), 0 1px 2px rgba(15, 20, 25, 0.05); padding: 0 16px; }
-    .sheet .card { background: var(--bg); box-shadow: none; }
+    .card { background: var(--surface); border-radius: var(--card); box-shadow: 0 0 0 1px rgba(15, 20, 25, 0.07), 0 1px 2px rgba(15, 20, 25, 0.05); padding: 0 16px; }
     .detail-row { display: flex; align-items: center; justify-content: space-between; min-height: 52px; }
     .detail-row label { margin: 0; font-size: 15px; font-weight: 550; color: var(--ink); white-space: nowrap; }
     .detail-row select { width: auto; max-width: 70%; height: 44px; border: 0; background-color: transparent; background-position: right -4px center; padding: 0 26px 0 8px; font-size: 16px; color: var(--muted); text-align: right; text-align-last: right; }
@@ -382,6 +423,7 @@
     .extra summary svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
     .extra[open] summary svg { rotate: 180deg; }
     .note-form { display: grid; gap: 8px; }
+    .note-form :is(input, textarea) { background: var(--bg); }
     .note-form .line { display: flex; gap: 8px; }
     .note-form .line input { flex: 1; min-width: 0; }
     .notes { list-style: none; margin: 14px 0 0; padding: 0; }
@@ -408,31 +450,33 @@
 
     /* ---------- Dialogs, menu, toast ---------- */
     dialog {
+      --pad: var(--gutter);
       width: min(520px, 100vw);
       max-width: 100vw;
       max-height: 92dvh;
       overflow-y: auto;
       overscroll-behavior: contain;
       border: 0;
-      border-radius: 18px 18px 0 0;
+      border-radius: var(--drawer) var(--drawer) 0 0;
       margin: auto auto 0;
       padding: 0 var(--gutter) max(24px, env(safe-area-inset-bottom));
-      background: var(--surface);
+      background: var(--bg);
       color: var(--ink);
       box-shadow: var(--sheet-shadow);
     }
-    @media (min-width: 600px) { dialog { margin: auto; border-radius: 18px; padding: 0 24px 24px; } }
+    @media (min-width: 600px) { dialog { --pad: 24px; margin: auto; border-radius: var(--drawer); padding: 0 24px 24px; } }
     dialog::backdrop { background: rgba(15, 20, 25, 0.4); }
     /* The iPhone keyboard lifts a dialog and shows a strip of page under it. While typing, make that strip match the dialog. */
     @media (hover: none) and (max-width: 599px) {
-      body:has(dialog[open] :is(input, textarea):focus) { background: var(--surface); }
+      body:has(dialog[open] :is(input, textarea):focus) { background: var(--bg); }
       body:has(dialog[open] :is(input, textarea):focus) main { visibility: hidden; }
     }
-    .dialog-head { position: sticky; top: 0; z-index: 1; background: var(--surface); display: flex; justify-content: space-between; align-items: center; padding: 16px 0 8px; margin-bottom: 4px; }
-    .dialog-head .icon-btn { margin-right: -10px; }
+    .dialog-head { position: sticky; top: 0; z-index: 2; isolation: isolate; display: flex; justify-content: space-between; align-items: center; margin: 0 calc(-1 * var(--pad)) 6px; padding: 16px var(--pad) 10px; }
+    .dialog-head::after { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(244, 245, 246, 0.8); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); }
+    /* On a plain drawer there's nothing to blur, so these only wear the shape and shine */
+    :is(.dialog-head, .detail-head) .icon-btn.glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255, 255, 255, 0.8); box-shadow: inset 0 0 0 0.5px #fff, 0 0 0 0.5px var(--hair), 0 3px 12px rgba(15, 20, 25, 0.12); }
     /* On a phone, dialogs are drawers: a handle to drag down, and they rise a little as they open */
     @media (max-width: 599px) {
-      dialog { border-radius: 24px 24px 0 0; }
       .dialog-head { padding-top: 22px; touch-action: none; }
       .dialog-head::before { content: ""; position: absolute; top: 7px; left: 50%; translate: -50% 0; width: 36px; height: 5px; border-radius: 3px; background: #c9ced3; }
       #bookDialog:has(#lookupBox:not([hidden])) { height: 92dvh; }      /* so results don't make it jump */
@@ -451,7 +495,7 @@
     .hit { display: flex; align-items: center; gap: 10px; }
     .hit + .hit { border-top: 1px solid var(--line); }
     .result { display: flex; flex: 1; min-width: 0; gap: 12px; align-items: center; text-align: left; padding: 8px 0; }
-    .quick { flex: none; max-width: 40%; min-height: 40px; padding: 0 14px 0 11px; border-radius: 20px; background: var(--well); font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+    .quick { flex: none; max-width: 40%; min-height: 40px; padding: 0 14px 0 11px; border-radius: var(--pill); background: var(--well); font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 5px; }
     .quick svg { width: 15px; height: 15px; stroke-width: 2.2; flex: none; }
     .quick span, .have { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .quick[aria-pressed="true"] { background: var(--ink); color: #fff; }
@@ -459,14 +503,14 @@
     /* Pick for me: one book at a time */
     .pick-btn svg { width: 16px; height: 16px; }
     .pick-filters { display: flex; gap: 8px; margin-bottom: 16px; }
-    .pick-filters select { height: 40px; font-size: 16px; flex: 1; min-width: 0; }
+    .pick-filters select { font-size: 16px; flex: 1; min-width: 0; }
     .pick-cover { height: min(232px, 32dvh); display: grid; place-items: center; margin-bottom: 16px; }
     .pick-cover > * { height: inherit; width: auto; max-width: 100%; border-radius: 2px; box-shadow: 0 0 0 1px rgba(15, 20, 25, 0.08), 0 10px 28px rgba(15, 20, 25, 0.2); }
     .pick-cover .plain { width: 154px; padding: 14px; }
     @media (max-height: 600px) { .pick-cover { height: 110px; margin-bottom: 10px; } .pick-cover .plain { width: 74px; padding: 6px; font-size: 8px; } .pick-cover .plain strong { font-size: 9px; } }
     .pick-words h3 { font-size: 20px; line-height: 1.22; letter-spacing: -0.015em; text-wrap: balance; outline: none; }
     .pick-words .about { margin: 14px 0 0; }
-    .pick-foot { position: sticky; bottom: calc(-1 * max(24px, env(safe-area-inset-bottom))); background: var(--surface); padding: 14px 0 max(24px, env(safe-area-inset-bottom)); margin: auto 0 calc(-1 * max(24px, env(safe-area-inset-bottom))); }
+    .pick-foot { position: sticky; bottom: calc(-1 * max(24px, env(safe-area-inset-bottom))); background: rgba(244, 245, 246, 0.8); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); padding: 14px var(--pad) max(24px, env(safe-area-inset-bottom)); margin: auto calc(-1 * var(--pad)) calc(-1 * max(24px, env(safe-area-inset-bottom))); }
     .pick-foot .actions { flex-wrap: nowrap; }
     .pick-foot .btn { min-height: 48px; flex: 1 0 auto; font-size: 15px; white-space: nowrap; }
     .pick-foot .btn.primary { flex: 2 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -513,7 +557,7 @@
       padding: 10px;
       width: 292px;
       max-width: calc(100vw - 24px);
-      border-radius: 26px;
+      border-radius: var(--drawer);
       background: rgba(250, 251, 252, 0.84);
       -webkit-backdrop-filter: blur(26px) saturate(1.9);
       backdrop-filter: blur(26px) saturate(1.9);
@@ -527,7 +571,7 @@
     .menu hr { border: 0; border-top: 1px solid var(--line); margin: 6px 12px; }
     .menu svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
     .menu .danger, .menu .danger svg { color: var(--danger); }
-    .menu button { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 42px; padding: 0 12px; text-align: left; border-radius: 16px; }
+    .menu button { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 42px; padding: 0 12px; text-align: left; border-radius: var(--pill); }
     @media (hover: hover) { .menu button:hover { background: rgba(15, 20, 25, 0.06); } }
 
     .toast {
@@ -540,22 +584,25 @@
       display: flex;
       align-items: center;
       gap: 14px;
-      background: var(--ink);
+      background: rgba(21, 23, 26, 0.84);
+      -webkit-backdrop-filter: blur(20px) saturate(1.8);
+      backdrop-filter: blur(20px) saturate(1.8);
       color: #fff;
-      border-radius: 12px;
-      padding: 6px 8px 6px 16px;
+      border-radius: var(--card);
+      padding: 6px 8px 6px 20px;
       min-height: 48px;
       font-size: 14px;
       z-index: 20;
-      box-shadow: 0 8px 30px rgba(15, 20, 25, 0.25);
+      box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.28), inset 1px 1px 1px -0.5px rgba(255, 255, 255, 0.4), 0 8px 30px rgba(15, 20, 25, 0.25);
     }
     body:has(#detail:not([hidden])) .toast { bottom: var(--low); }
-    .toast button { min-height: 36px; padding: 0 10px; font-weight: 700; white-space: nowrap; border-radius: 8px; }
+    .toast button { min-height: 36px; padding: 0 10px; font-weight: 700; white-space: nowrap; border-radius: var(--pill); }
     .toast :focus-visible { outline-color: #fff; }
     @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {      /* no see-through for people who ask */
-      .glass, .menu, header::before, .shelf-head::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
-      .glass, .menu { background: #fff; }
-      header::before, .shelf-head::before { background: var(--bg); }
+      .glass, .menu, .toast, header::before, .shelf-head::before, .dialog-head::after, .pick-foot { -webkit-backdrop-filter: none; backdrop-filter: none; }
+      .glass, .menu, .finder { background: #fff; }
+      .toast { background: var(--ink); }
+      header::before, .shelf-head::before, .dialog-head::after, .pick-foot { background: var(--bg); }
     }
     .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   </style>
@@ -574,7 +621,7 @@
       </div>
       <div class="tab-row">
         <nav class="tabs" id="tabs" aria-label="Categories"></nav>
-        <button class="icon-btn" id="sortBtn" type="button" popovertarget="sortMenu">
+        <button class="icon-btn glass" id="sortBtn" type="button" popovertarget="sortMenu">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14m0 0-3-3m3 3 3-3M17 19V5m0 0-3 3m3-3 3 3"/></svg>
         </button>
       </div>
@@ -594,10 +641,10 @@
             <p id="detailAuthor"></p>
             <p class="meta" id="detailMeta"></p>
           </div>
-          <button class="icon-btn" id="bookMenuBtn" type="button" aria-label="More for this book" popovertarget="bookMenu">
+          <button class="icon-btn glass" id="bookMenuBtn" type="button" aria-label="More for this book" popovertarget="bookMenu">
             <svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="2.6"/></svg>
           </button>
-          <button class="icon-btn" id="detailClose" type="button" aria-label="Close">
+          <button class="icon-btn glass" id="detailClose" type="button" aria-label="Close">
             <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
           </button>
         </div>
@@ -653,7 +700,7 @@
   <dialog id="bookDialog" aria-labelledby="bookDialogTitle">
     <div class="dialog-head">
       <h2 id="bookDialogTitle" tabindex="-1" autofocus>Add book</h2>
-      <button class="icon-btn" type="button" aria-label="Close" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      <button class="icon-btn glass" type="button" aria-label="Close" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </div>
     <div id="lookupBox">
       <input id="lookup" type="search" autocomplete="off" aria-label="Search by title, author or ISBN" placeholder="Title, author or ISBN" />
@@ -695,7 +742,7 @@
   <dialog id="pickDialog" aria-labelledby="pickTitle">
     <div class="dialog-head">
       <h2 id="pickTitle" tabindex="-1" autofocus>Pick for me</h2>
-      <button class="icon-btn" type="button" aria-label="Close" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      <button class="icon-btn glass" type="button" aria-label="Close" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="pick-filters" id="pickFilters">
       <select id="pickLength" aria-label="Length">
@@ -710,7 +757,7 @@
   <dialog id="coverDialog" aria-labelledby="coverDialogTitle">
     <div class="dialog-head">
       <h2 id="coverDialogTitle" tabindex="-1" autofocus>Change cover</h2>
-      <button class="icon-btn" type="button" aria-label="Close" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      <button class="icon-btn glass" type="button" aria-label="Close" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </div>
     <p class="hint" id="coverStatus" role="status"></p>
     <div class="cover-options" id="coverOptions"></div>
@@ -728,40 +775,52 @@
   <dialog id="shelvesDialog" aria-labelledby="shelvesDialogTitle">
     <div class="dialog-head">
       <h2 id="shelvesDialogTitle" tabindex="-1" autofocus>Edit shelves</h2>
-      <button class="icon-btn" type="button" aria-label="Close" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      <button class="icon-btn glass" type="button" aria-label="Close" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </div>
-    <p class="hint" id="shelvesHint">Your shelves appear in this order everywhere.</p>
-    <ol class="shelf-list" id="shelfList"></ol>
-    <form id="newShelfForm">
-      <label for="newShelf">New shelf</label>
-      <div class="url-line">
-        <input id="newShelf" maxlength="40" autocomplete="off" placeholder="Books for vacation" required />
-        <button class="btn primary" type="submit">Add shelf</button>
-      </div>
+    <form class="add-line" id="newShelfForm">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      <input id="newShelf" maxlength="40" autocomplete="off" enterkeyhint="done" aria-label="New shelf" placeholder="New shelf" required />
+      <button class="btn primary" type="submit">Add</button>
     </form>
+    <p class="hint" id="shelvesHint" role="status"></p>
+    <div id="shelvesBody">
+      <div class="list-head"><h3 id="shelfListTitle" tabindex="-1">Your shelves</h3><span>Drag to reorder</span></div>
+      <ol class="edit-list" id="shelfList"></ol>
+      <p class="footnote">The four shelves you started with can be renamed and moved, but not deleted.</p>
+    </div>
   </dialog>
 
   <dialog id="categoriesDialog" aria-labelledby="categoriesDialogTitle">
     <div class="dialog-head">
       <h2 id="categoriesDialogTitle" tabindex="-1" autofocus>Edit categories</h2>
-      <button class="icon-btn" type="button" aria-label="Close" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      <button class="icon-btn glass" type="button" aria-label="Close" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </div>
-    <form id="newCategoryForm">
-      <label for="newCategory">New category</label>
-      <div class="url-line">
-        <input id="newCategory" maxlength="40" autocomplete="off" placeholder="Travel" required />
-        <button class="btn primary" type="submit">Add</button>
-      </div>
+    <form class="add-line" id="newCategoryForm">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      <input id="newCategory" maxlength="40" autocomplete="off" enterkeyhint="done" aria-label="New category" placeholder="New category" required />
+      <button class="btn primary" type="submit">Add</button>
     </form>
     <p class="hint" id="categoriesHint" role="status"></p>
-    <button class="btn" type="button" id="emptyCategoriesBtn"></button>
-    <ul class="shelf-list" id="categoryList"></ul>
+    <div id="usedCategories">
+      <div class="list-head"><h3 id="categoryListTitle" tabindex="-1">Your categories</h3><span>Drag to reorder</span></div>
+      <div class="switch" id="categorySort" role="group" aria-label="Order of categories"></div>
+      <ol class="edit-list" id="categoryList"></ol>
+    </div>
+    <div id="emptyCategories">
+      <div class="list-head"><h3 id="emptyTitle" tabindex="-1">No books yet</h3><button class="btn" type="button" id="emptyCategoriesBtn">Remove all</button></div>
+      <ul class="edit-list" id="emptyList"></ul>
+    </div>
+    <div id="removedCategories">
+      <div class="list-head"><h3>Removed</h3><span>Tap to add back</span></div>
+      <div class="chips" id="removedList"></div>
+    </div>
+    <p class="footnote">New books are sorted automatically into the categories the app came with. You choose the books for ones you add.</p>
   </dialog>
 
   <dialog id="syncDialog" aria-labelledby="syncDialogTitle">
     <div class="dialog-head">
       <h2 id="syncDialogTitle" tabindex="-1" autofocus>Sync devices</h2>
-      <button class="icon-btn" type="button" aria-label="Close" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      <button class="icon-btn glass" type="button" aria-label="Close" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </div>
     <p class="hint" id="syncStatus" role="status"></p>
     <form id="syncForm" class="stack">
@@ -941,8 +1000,9 @@
     }
 
     /* Shelves. Each one remembers when it last changed (t), so two devices can compare notes:
-       { items: { id: { label, t, gone } }, order: [id, ...], orderT, cats }
-       cats holds the categories someone renamed, removed or added, in the same form as items. */
+       { items: { id: { label, t, gone } }, order: [id, ...], orderT, cats, catOrder }
+       cats holds the categories someone renamed, removed or added, in the same form as items.
+       catOrder is how they're sorted: { by: "most" books, "az" or "own", ids (for own), t }. */
     function cleanShelves(raw) {
       const items = {};
       for (const s of STATUSES) items[s.id] = { label: s.label, t: 0 };
@@ -956,7 +1016,9 @@
       for (const [id, k] of Object.entries(raw?.cats || {})) {
         if (/^[\w-]{1,80}$/.test(id) && k?.label) cats[id] = { label: String(k.label).slice(0, 40), t: Number(k.t) || 0, ...(k.gone ? { gone: true } : {}) };
       }
-      return { items, order, orderT: Number(raw?.orderT) || 0, ...(Object.keys(cats).length ? { cats } : {}) };
+      const sort = raw?.catOrder, catOrder = sort?.t && ["most", "az", "own"].includes(sort.by)
+        ? { by: sort.by, ids: (Array.isArray(sort.ids) ? sort.ids : []).filter((id) => /^[\w-]{1,80}$/.test(id)).slice(0, 300), t: Number(sort.t) || 0 } : null;
+      return { items, order, orderT: Number(raw?.orderT) || 0, ...(Object.keys(cats).length ? { cats } : {}), ...(catOrder ? { catOrder } : {}) };
     }
     // Shelf by shelf, the newest change wins. A shelf only one side has is always kept.
     function mergeShelves(mine, theirs) {
@@ -967,7 +1029,7 @@
       };
       const items = newest(mine.items, theirs.items), cats = newest(mine.cats, theirs.cats);
       const [first, second] = theirs.orderT >= mine.orderT ? [theirs, mine] : [mine, theirs];
-      return cleanShelves({ items, order: [...first.order, ...second.order], orderT: first.orderT, cats });
+      return cleanShelves({ items, order: [...first.order, ...second.order], orderT: first.orderT, cats, catOrder: (theirs.catOrder?.t || 0) >= (mine.catOrder?.t || 0) ? theirs.catOrder : mine.catOrder });
     }
     function storeShelves(next) {
       shelfData = next;
@@ -1005,6 +1067,14 @@
         .sort((a, b) => a.label.localeCompare(b.label));
       return [...CATEGORIES.map((c) => ({ id: c.id, label: cats[c.id]?.label || c.label })), ...own].filter((c) => !cats[c.id]?.gone);
     }
+    // The same categories in the order chosen in Edit categories, each with its number of books (n).
+    function sortedCategories() {
+      const held = new Map(), { by = "most", ids = [] } = shelfData.catOrder || {};
+      books.forEach((b) => held.set(b.category, (held.get(b.category) || 0) + 1));
+      const place = (c) => { const i = ids.indexOf(c.id); return i < 0 ? ids.length : i; };
+      return categoryList().map((c) => ({ ...c, n: held.get(c.id) || 0 }))
+        .sort((a, b) => (by === "own" ? place(a) - place(b) : by === "most" ? b.n - a.n : 0) || a.label.localeCompare(b.label));
+    }
     // Removing a category leaves its name on the book, so adding it again brings the book back.
     function categoryOf(book) {
       return categoryList().some((c) => c.id === book.category) ? book.category : "";
@@ -1014,7 +1084,7 @@
       shelfData.cats = { ...shelfData.cats, [id]: { label: now.label, ...change, t: Date.now() } };
     }
     function fillCategories(id, blank, value) {
-      $(id).replaceChildren(new Option(blank, ""), ...categoryList().map((c) => new Option(c.label, c.id)));
+      $(id).replaceChildren(new Option(blank, ""), ...sortedCategories().map((c) => new Option(c.label, c.id)));
       $(id).value = value;
     }
     function addShelf(label, id = makeId()) {
@@ -1568,7 +1638,7 @@
     function renderTabs() {
       const count = (id) => books.filter((b) => categoryOf(b) === id).length;
       const tabs = [{ id: "all", label: "All", n: books.length },
-        ...categoryList().map((c) => ({ ...c, n: count(c.id) })).filter((c) => c.n).sort((a, b) => b.n - a.n)];
+        ...sortedCategories().filter((c) => c.n)];
       const loose = count("");
       if (loose && loose < books.length) tabs.push({ id: "none", label: "Uncategorized", n: loose });
       if (prefs.filter === "missing") tabs.push({ id: "missing", label: "No cover", n: books.filter((b) => !hasCover(b)).length });
@@ -1636,7 +1706,7 @@
       passed = new Set();
       pickId = lastKind = null;
       const kinds = new Set(books.filter(inQueue).map(categoryOf));
-      $("pickCategory").replaceChildren(new Option("Any category", ""), ...categoryList().filter((c) => kinds.has(c.id)).map((c) => new Option(c.label, c.id)));
+      $("pickCategory").replaceChildren(new Option("Any category", ""), ...sortedCategories().filter((c) => kinds.has(c.id)).map((c) => new Option(c.label, c.id)));
       $("pickCategory").value = kinds.has(prefs.filter) ? prefs.filter : "";      // start from the category you're looking at
       $("pickLength").value = "";
       $("pickDialog").showModal();
@@ -1755,129 +1825,281 @@
     let onNewShelf = null;       // set when the new shelf is for one book
     function openShelves(forBook = null) {
       onNewShelf = forBook;
+      openRow = null;
       $("shelvesDialogTitle").textContent = forBook ? "New shelf" : "Edit shelves";
-      $("shelfList").hidden = $("shelvesHint").hidden = Boolean(forBook);
+      $("shelvesBody").hidden = Boolean(forBook);
+      $("shelvesDialog").classList.toggle("quick-add", Boolean(forBook));
+      $("shelvesHint").textContent = "";
       $("newShelf").value = "";
       fillShelfList();
       $("shelvesDialog").showModal();
+      $("shelvesDialog").scrollTop = 0;
       if (forBook) $("newShelf").focus();
     }
-
     const ICON = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-    function fillShelfList() {
-      const list = shelfList();
-      $("shelfList").replaceChildren(...list.map((s, i) => {
-        const li = el("li"), name = el("input");
-        name.value = s.label;
-        name.maxLength = 40;
-        name.setAttribute("aria-label", `Name of ${s.label}`);
-        name.onchange = () => {
-          const label = name.value.trim();
-          if (!label) { name.value = s.label; return; }
-          Object.assign(shelfData.items[s.id], { label, t: Date.now() });
-          saveShelves();
-          fillShelfList();
-        };
-        const button = (label, path, act) => {
-          const b = el("button", "icon-btn");
-          b.type = "button";
-          b.innerHTML = ICON(path);
-          b.setAttribute("aria-label", label);
-          b.onclick = act;
-          return b;
-        };
-        const move = (step) => () => {
-          const order = list.map((x) => x.id);
-          [order[i], order[i + step]] = [order[i + step], order[i]];
-          shelfData.order = [...order, ...shelfData.order];     // cleanShelves drops the repeats
-          shelfData.orderT = Date.now();
-          saveShelves();
-          fillShelfList();
-          const row = $("shelfList").children[i + step].querySelectorAll("button");
-          (row[step < 0 ? 0 : 1].disabled ? row[step < 0 ? 1 : 0] : row[step < 0 ? 0 : 1]).focus();
-        };
-        const up = button(`Move ${s.label} up`, "m6 14 6-6 6 6", move(-1)), down = button(`Move ${s.label} down`, "m6 10 6 6 6-6", move(1));
-        up.disabled = i === 0;
-        down.disabled = i === list.length - 1;
-        li.append(name, up, down);
-        const own = !STATUSES.some((b) => b.id === s.id);
-        const remove = button(`Delete ${s.label}`, "M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12", () => deleteShelf(s));
-        if (!own) remove.style.visibility = "hidden";           // the four starting shelves stay
-        li.append(remove);
+    /* The list in Edit shelves and Edit categories. Each row has its name, a pencil, a bin and a grip to drag.
+       One row at a time can be open, either to rename it or to ask before removing it.
+       on: { fill, rename(item, label) -> problem or "", remove(item), warn(item) -> question or "", reorder(ids) } */
+    let openRow = null;          // { id, ask, save }
+    function editRows(box, list, on) {
+      const tool = (label, path, act) => {
+        const b = el("button", "icon-btn");
+        b.type = "button";
+        b.innerHTML = ICON(path);
+        b.setAttribute("aria-label", label);
+        b.onclick = act;
+        return b;
+      };
+      const word = (label, className, act) => {
+        const b = el("button", className, label);
+        b.type = "button";
+        b.onclick = act;
+        return b;
+      };
+      const row = (id) => box.querySelector(`[data-id="${CSS.escape(id)}"]`);
+      const show = (item, ask) => {
+        if (openRow?.save?.() === false) return;              // finish the row that's open first
+        openRow = { id: item.id, ask };
+        on.fill();
+        const target = row(item.id);
+        target?.querySelector(ask ? ".btn" : "input")?.focus({ preventScroll: true });
+        target?.scrollIntoView({ block: "nearest" });
+      };
+      const close = (id) => { openRow = null; on.fill(); row(id)?.querySelector(".icon-btn")?.focus({ preventScroll: true }); };
+      const drop = (item, i) => {
+        openRow = null;
+        on.remove(item);
+        on.fill();
+        const next = box.children[Math.min(i, box.children.length - 1)];
+        (next?.querySelector(".icon-btn") || box.closest("dialog").querySelector("h2")).focus({ preventScroll: true });
+      };
+      const step = (item, i, by) => {
+        if (openRow?.save?.() === false) return;
+        const ids = list.map((x) => x.id);
+        ids.splice(i + by, 0, ...ids.splice(i, 1));
+        openRow = { id: item.id };
+        on.reorder(ids);
+        on.fill();
+        const buttons = [...row(item.id).querySelectorAll(".actions .btn")];
+        (buttons[by < 0 ? 0 : 1].disabled ? buttons[by < 0 ? 1 : 0] : buttons[by < 0 ? 0 : 1]).focus({ preventScroll: true });
+        row(item.id).scrollIntoView({ block: "nearest" });
+      };
+
+      box.replaceChildren(...list.map((item, i) => {
+        const li = el("li");
+        li.dataset.id = item.id;
+        if (openRow?.id === item.id && openRow.ask) {
+          li.className = "open";
+          const line = el("div", "actions");
+          line.append(word("Keep", "btn", () => close(item.id)), word("Remove", "btn remove", () => drop(item, i)));
+          li.append(el("p", "", on.warn(item)), line);
+          return li;
+        }
+        if (openRow?.id === item.id) {
+          li.className = "open";
+          const name = el("input"), current = openRow;
+          name.value = item.label;
+          name.maxLength = 40;
+          name.enterKeyHint = "done";
+          name.autocomplete = "off";
+          name.setAttribute("aria-label", `Name of ${item.label}`);
+          current.save = () => {                    // false when the name can't be used
+            const label = name.value.trim();
+            const problem = label && label !== item.label ? on.rename(item, label) : "";
+            if (problem) { name.focus(); name.select(); }
+            return !problem;
+          };
+          const done = () => { if (current.save()) close(item.id); };
+          name.onkeydown = (e) => {
+            if (e.key === "Enter") { e.preventDefault(); done(); }
+            if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(item.id); }
+          };
+          li.append(name, word("Save", "btn primary", done));
+          if (on.reorder && list.length > 1) {      // for anyone who can't drag
+            const line = el("div", "actions"), up = word("Move up", "btn", () => step(item, i, -1)), down = word("Move down", "btn", () => step(item, i, 1));
+            up.disabled = i === 0;
+            down.disabled = i === list.length - 1;
+            line.append(up, down);
+            li.append(line);
+          }
+          return li;
+        }
+        const words = word(item.label, "words", () => show(item));
+        words.append(el("small", "", item.n ? plural(item.n, "book") : "No books"));
+        words.tabIndex = -1;                        // the pencil does the same
+        words.setAttribute("aria-hidden", "true");
+        li.append(words, tool(`Rename ${item.label}, ${plural(item.n, "book")}`, "m5 19 1-4L16 5l3 3L9 18z", () => show(item)));
+        if (!item.fixed) li.append(tool(`Remove ${item.label}`, "M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12", () => (on.warn(item) ? show(item, true) : openRow?.save?.() !== false && drop(item, i))));
+        if (on.reorder && list.length > 1) {
+          const grip = el("span", "icon-btn grip");
+          grip.innerHTML = ICON("M5 9h14M5 15h14");
+          grip.onpointerdown = (e) => dragRow(e, box, li, (ids) => {
+            if (openRow?.save?.() === false) return on.fill();
+            openRow = null;
+            on.reorder(ids);
+            on.fill();
+          });
+          li.append(grip);
+        }
         return li;
       }));
     }
+    function dragRow(e, box, li, onDrop) {
+      if (e.button || box.classList.contains("moving")) return;
+      e.preventDefault();
+      const grip = e.currentTarget, page = box.closest("dialog"), rows = [...box.children], from = rows.indexOf(li);
+      const tops = rows.map((n) => n.offsetTop), high = li.offsetHeight, startY = e.clientY, startScroll = page.scrollTop;
+      const end = tops.at(-1) + rows.at(-1).offsetHeight;
+      let y = startY, to = from, frame = 0;
+      grip.setPointerCapture(e.pointerId);
+      box.classList.add("moving");
+      li.classList.add("held");
+      const place = () => {
+        const by = Math.max(tops[0] - tops[from], Math.min(end - high - tops[from], y - startY + page.scrollTop - startScroll));
+        li.style.transform = `translateY(${by}px)`;
+        const top = tops[from] + by;
+        to = from;
+        rows.forEach((n, i) => {                    // a row gives way once you're half over it
+          const mid = tops[i] + n.offsetHeight / 2;
+          if (i < from && top < mid) to = Math.min(to, i);
+          if (i > from && top + high > mid) to = Math.max(to, i);
+        });
+        rows.forEach((n, i) => {
+          if (n !== li) n.style.transform = i > from && i <= to ? `translateY(${-high}px)` : i < from && i >= to ? `translateY(${high}px)` : "";
+        });
+      };
+      const creep = () => {                         // near an edge, the list scrolls along
+        const view = page.getBoundingClientRect(), up = view.top + 130 - y, down = y - (view.bottom - 70);
+        if (up > 0 || down > 0) { page.scrollTop += up > 0 ? -Math.min(12, up / 6) : Math.min(12, down / 6); place(); }
+        frame = requestAnimationFrame(creep);
+      };
+      frame = requestAnimationFrame(creep);
+      grip.onpointermove = (m) => { y = m.clientY; place(); };
+      grip.onpointerup = grip.onpointercancel = (up) => {
+        cancelAnimationFrame(frame);
+        grip.onpointermove = grip.onpointerup = grip.onpointercancel = null;
+        box.classList.remove("moving");
+        li.classList.remove("held");
+        rows.forEach((n) => { n.style.transform = ""; });
+        if (up.type !== "pointerup" || to === from) return;
+        const ids = rows.map((n) => n.dataset.id);
+        ids.splice(to, 0, ...ids.splice(from, 1));
+        onDrop(ids);
+      };
+    }
 
+    function fillShelfList() {
+      const list = shelfList().map((s) => ({ ...s, n: books.filter((b) => shelfOf(b) === s.id).length, fixed: STATUSES.some((b) => b.id === s.id) }));
+      editRows($("shelfList"), list, {
+        fill: fillShelfList,
+        rename: (s, label) => {
+          if (list.some((x) => x.id !== s.id && simplify(x.label) === simplify(label))) return ($("shelvesHint").textContent = `You already have ${label}.`);
+          $("shelvesHint").textContent = "";
+          Object.assign(shelfData.items[s.id], { label, t: Date.now() });
+          saveShelves();
+          return "";
+        },
+        warn: (s) => (s.n ? `Remove ${s.label}? Its ${plural(s.n, "book")} will move to ${shelfData.items.queued.label}.` : ""),
+        remove: deleteShelf,
+        reorder: (ids) => {
+          shelfData.order = [...ids, ...shelfData.order];     // cleanShelves drops the repeats
+          shelfData.orderT = Date.now();
+          saveShelves();
+        }
+      });
+    }
     function deleteShelf(s) {
       const held = books.filter((b) => b.status === s.id);
-      if (held.length && !confirm(`Delete “${s.label}”? Its ${plural(held.length, "book")} will move to ${shelfData.items.queued.label}.`)) return;
       held.forEach((b) => { b.status = "queued"; });
       if (held.length) saveBooks();
       Object.assign(shelfData.items[s.id], { gone: true, t: Date.now() });
       saveShelves();
-      fillShelfList();
+      $("shelvesHint").textContent = `Removed ${s.label}.`;
     }
 
-    const CATEGORY_HINT = "New books are sorted into these automatically. Ones you add yourself are filled in by hand, on each book.";
-    const heldBy = (id) => books.filter((b) => categoryOf(b) === id).length;
+    const CATEGORY_SORTS = [["most", "Most books"], ["az", "A to Z"], ["own", "My order"]];
     function openCategories() {
       closeDetail(false);
+      openRow = null;
       $("newCategory").value = "";
-      $("categoriesHint").textContent = CATEGORY_HINT;
+      $("categoriesHint").textContent = "";
       fillCategoryList();
       $("categoriesDialog").showModal();
       $("categoriesDialog").scrollTop = 0;
     }
+    function sortCategories(by, ids) {
+      shelfData.catOrder = { by, ids: ids || shelfData.catOrder?.ids || [], t: Date.now() };
+      saveShelves();
+    }
     function fillCategoryList() {
-      const list = categoryList(), empty = list.filter((c) => !heldBy(c.id));
-      $("emptyCategoriesBtn").hidden = !empty.length;
-      $("emptyCategoriesBtn").textContent = empty.length === 1 ? "Remove 1 empty category" : `Remove ${empty.length} empty categories`;
-      $("emptyCategoriesBtn").onclick = () => {
-        if (!confirm(`Remove ${empty.length === 1 ? "1 empty category" : `${empty.length} empty categories`}? No books change, and you can add any of them again.`)) return;
-        empty.forEach((c) => saveCategory(c.id, { label: c.label, gone: true }));
-        saveShelves();
-        fillCategoryList();
-        $("newCategory").blur();
-        $("categoriesDialogTitle").focus();
-      };
-      $("categoryList").replaceChildren(...list.map((c, i) => {
-        const li = el("li"), name = el("input"), n = heldBy(c.id), held = el("span", "held", n), remove = el("button", "icon-btn");
-        name.value = c.label;
-        name.maxLength = 40;
-        name.setAttribute("aria-label", `Name of ${c.label}`);
-        name.onchange = () => {
-          const label = name.value.trim(), taken = list.some((x) => x.id !== c.id && simplify(x.label) === simplify(label));
-          if (!label || taken) {
-            name.value = c.label;
-            if (taken) $("categoriesHint").textContent = `You already have ${label}.`;
-            return;
-          }
+      const all = sortedCategories(), used = all.filter((c) => c.n), empty = all.filter((c) => !c.n), cats = shelfData.cats || {};
+      const by = shelfData.catOrder?.by || "most";
+      const on = {
+        fill: fillCategoryList,
+        rename: (c, label) => {
+          if (all.some((x) => x.id !== c.id && simplify(x.label) === simplify(label))) return ($("categoriesHint").textContent = `You already have ${label}.`);
+          $("categoriesHint").textContent = "";
           saveCategory(c.id, { label });
           saveShelves();
-          fillCategoryList();
-        };
-        held.setAttribute("aria-label", plural(n, "book"));
-        held.setAttribute("role", "img");
-        remove.type = "button";
-        remove.innerHTML = ICON("M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12");
-        remove.setAttribute("aria-label", `Remove ${c.label}`);
-        remove.onclick = () => {
-          if (n && !confirm(`Remove “${c.label}”? Its ${plural(n, "book")} will have no category. Adding ${c.label} again brings ${n === 1 ? "it" : "them"} back.`)) return;
+          return "";
+        },
+        warn: (c) => (c.n ? `Remove ${c.label}? Its ${plural(c.n, "book")} will have no category. Adding it back restores ${c.n === 1 ? "it" : "them"}.` : ""),
+        remove: (c) => {
           saveCategory(c.id, { label: c.label, gone: true });
           saveShelves();
-          fillCategoryList();
-          const rows = $("categoryList").querySelectorAll("button");
-          (rows[Math.min(i, rows.length - 1)] || $("newCategory")).focus({ preventScroll: true });
+          $("categoriesHint").textContent = `Removed ${c.label}.`;
+        }
+      };
+      $("usedCategories").hidden = !used.length;
+      $("emptyCategories").hidden = !empty.length;
+      $("categorySort").style.setProperty("--at", CATEGORY_SORTS.findIndex(([key]) => key === by));
+      if (!$("categorySort").children.length) {
+        $("categorySort").append(...CATEGORY_SORTS.map(([key, label]) => {
+          const b = el("button", "", label);
+          b.type = "button";
+          b.onclick = () => {
+            if (openRow?.save?.() === false) return;
+            openRow = null;
+            // The first time, your own order starts from what's on screen.
+            sortCategories(key, key === "own" && !shelfData.catOrder?.ids.length ? sortedCategories().map((c) => c.id) : null);
+            fillCategoryList();
+          };
+          return b;
+        }));
+      }
+      [...$("categorySort").children].forEach((b, i) => b.setAttribute("aria-pressed", String(CATEGORY_SORTS[i][0] === by)));
+      editRows($("categoryList"), used, { ...on, reorder: (ids) => sortCategories("own", [...ids, ...empty.map((c) => c.id)]) });
+      editRows($("emptyList"), empty, on);
+      $("emptyCategoriesBtn").onclick = () => {
+        openRow = null;
+        empty.forEach((c) => saveCategory(c.id, { label: c.label, gone: true }));
+        saveShelves();
+        $("categoriesHint").textContent = `Removed ${empty.length}. You can add any of them back below.`;
+        fillCategoryList();
+        $("categoriesDialogTitle").focus({ preventScroll: true });
+      };
+      const gone = Object.entries(cats).filter(([, k]) => k.gone).sort((a, b) => a[1].label.localeCompare(b[1].label));
+      $("removedCategories").hidden = !gone.length;
+      $("removedList").replaceChildren(...gone.map(([id, k]) => {
+        const b = el("button", "back");
+        b.type = "button";
+        b.innerHTML = ICON("M12 5v14M5 12h14");
+        b.append(k.label);
+        b.setAttribute("aria-label", `Add back ${k.label}`);
+        b.onclick = () => {
+          if (openRow?.save?.() === false) return;
+          openRow = null;
+          $("categoriesHint").textContent = addCategory(k.label, id);
+          $("categoriesDialogTitle").focus({ preventScroll: true });
         };
-        li.append(name, held, remove);
-        return li;
+        return b;
       }));
     }
-    function addCategory(label) {
+    function addCategory(label, id = null) {
       const same = (x) => simplify(x) === simplify(label);
       if (categoryList().some((c) => same(c.label))) return `You already have ${label}.`;
       const cats = shelfData.cats || {};
-      const back = Object.keys(cats).find((id) => cats[id].gone && (same(cats[id].label) || same(CATEGORIES.find((c) => c.id === id)?.label || "")));
+      const back = id || Object.keys(cats).find((id) => cats[id].gone && (same(cats[id].label) || same(CATEGORIES.find((c) => c.id === id)?.label || "")));
       const plain = `own-${simplify(label).replace(/[^\w]+/g, "-").slice(0, 60)}`;      // the same on every device, so two don't make twins
       saveCategory(back || (plain === "own-" || cats[plain] ? makeId() : plain), { label });
       saveShelves();
@@ -2387,7 +2609,7 @@
       const row = el("div", "hit loading");
       row.setAttribute("aria-hidden", "true");
       row.innerHTML = `<span class="result"><span class="thumb"></span><span class="words"><span class="bone" style="width:70%;height:13px"></span>
-        <span class="bone" style="width:45%;height:11px;margin-top:9px"></span></span></span><span class="bone" style="width:88px;height:40px;border-radius:20px"></span>`;
+        <span class="bone" style="width:45%;height:11px;margin-top:9px"></span></span></span><span class="bone" style="width:88px;height:40px;border-radius:var(--pill)"></span>`;
       return row;
     }
 
@@ -2770,19 +2992,24 @@
     $("newCategoryForm").onsubmit = (e) => {
       e.preventDefault();
       const label = $("newCategory").value.trim();
-      if (!label) return;
+      if (!label || openRow?.save?.() === false) return;
+      openRow = null;
       $("categoriesHint").textContent = addCategory(label);
       $("newCategory").value = "";
     };
     $("newShelfForm").onsubmit = (e) => {
       e.preventDefault();
       const label = $("newShelf").value.trim();
-      if (!label) return;
+      if (!label || openRow?.save?.() === false) return;
+      openRow = null;
+      if (shelfList().some((s) => simplify(s.label) === simplify(label))) { $("shelvesHint").textContent = `You already have ${label}.`; return; }
       const id = addShelf(label);
       $("newShelf").value = "";
       if (onNewShelf) { $("shelvesDialog").close(); onNewShelf(id); }
-      else fillShelfList();
+      else { $("shelvesHint").textContent = `Added ${label}.`; fillShelfList(); }
     };
+    // Closing with a name half typed keeps it.
+    [$("shelvesDialog"), $("categoriesDialog")].forEach((d) => d.addEventListener("close", () => { openRow?.save?.(); openRow = null; }));
     $("importBtn").onclick = () => $("importInput").click();
     $("exportBtn").onclick = exportBackup;
     $("findCoversBtn").onclick = () => findCovers(true);

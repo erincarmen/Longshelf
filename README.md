@@ -6,8 +6,8 @@ A personal reading shelf that runs in the browser. Books stand as spines or cove
 
 ## What it does
 
-- **Shelves:** To read, Reading, Read and Did not finish, plus any you add. Edit shelves, in the … menu, sets their names and order. A book sits on one shelf at a time.
-- **Categories:** Fiction, Science & nature and so on, one per book. Filled in automatically from library subjects, or Apple Books genres when there are none. Editable on each book. Edit categories, in the … menu, renames, adds and removes them. Ones you add are filled in by hand.
+- **Shelves:** To read, Reading, Read and Did not finish, plus any you add. Edit shelves, in the … menu, adds, renames, removes and reorders them: drag a row by its two lines. A book sits on one shelf at a time.
+- **Categories:** Fiction, Science & nature and so on, one per book. Filled in automatically from library subjects, or Apple Books genres when there are none. Editable on each book. Edit categories, in the … menu, adds, renames and removes them, and sorts them by most books, A to Z or your own order. The categories across the top follow it. Removed ones can be added back. Ones you add are filled in by hand.
 - **Getting around:** two round glass buttons float at the bottom: the left one swaps spines and covers, the right one searches your shelf. Add book and the … menu are at the top. the header stays at the top as you scroll, with the current shelf's name under it. Opening a book blurs the others until you close it.
 - **Add a book:** search by title, author or ISBN. Tap + To read to add a result at once, or tap the book to check its details, shelf and cover first. Results you already own say which shelf they're on.
 - **Pick for me:** on the To read shelf. Shows random books from it, one at a time, and moves the ones you like to a shelf called Up next, which appears the first time you use it. Can be narrowed by length and category.

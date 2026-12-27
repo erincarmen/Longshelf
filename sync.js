@@ -414,7 +414,7 @@
 
   async function pushShelves(user, row) {
     const shelves = JSON.parse(JSON.stringify(app.getShelves()));
-    const touched = shelves.orderT || shelves.cats || Object.values(shelves.items).some((s) => s.t);
+    const touched = shelves.orderT || shelves.cats || shelves.catOrder || Object.values(shelves.items).some((s) => s.t);
     if (row ? canon(shelves) === canon(state.shelves) : !touched) return;
     const [saved] = must(row
       ? await client.from("books").update({ data: { shelves } }).eq("user_id", user).eq("id", SHELVES).eq("updated_at", state.shelvesV).select("id,updated_at")

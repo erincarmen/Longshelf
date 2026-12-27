@@ -23,6 +23,7 @@
 
 ## Done
 
+- 2026-12-27: Edit shelves and Edit categories rebuilt around one list to drag, rename and remove from. Glass and matching pill shapes in every drawer.
 - 2026-12-27: Glass buttons and menus, with view and search at the bottom of the screen.
 - 2026-12-27: Edit categories: rename, add and remove, including all the empty ones at once.
 - 2026-12-27: Pick for me and the Up next shelf, sort by page count, unknown page counts shown as a dash instead of 260.
