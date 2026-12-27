@@ -8,13 +8,13 @@
 
 ## Check over time
 
+- The two `supabase/` files in the readme aren't on GitHub. Upload them so the setup steps aren't only on one computer.
 - iPhone: the Home Screen app opens in Airplane Mode with the shelf intact.
 - Supabase pauses free projects after about a week of little use. Opening the app most days should prevent it.
 
 ## Ideas, not decided
 
 - **Tags,** so a book can be in To read and also in Books for vacation. Try single shelves for a while first.
-- **Publish from the folder** with Git instead of uploading by hand.
 
 ## Known limits
 
@@ -23,5 +23,5 @@
 
 ## Done
 
-- 2026-12-27: new app icon, one-tap add from search, "already on your shelf" note, drag-to-close drawers, tidier book details and menus. The header stays at the top while you scroll, with the current shelf's name under it.
+- 2026-12-27: new app icon, one-tap add from search, "already on your shelf" note, drag-to-close drawers, tidier book details and menus. The header stays at the top while you scroll, with the current shelf's name under it. Opening a book blurs the others. Changes can be published to GitHub by Claude instead of by hand.
 - 2026-12-26: renamed to Long Shelf, redesign, better cover search, categories, offline support, Supabase sync, custom shelves, covers shown untrimmed.

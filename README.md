@@ -7,7 +7,8 @@ A personal reading shelf that runs in the browser. Books stand as spines or cove
 ## What it does
 
 - **Shelves:** To read, Reading, Read and Did not finish, plus any you add. Edit shelves, in the … menu, sets their names and order. A book sits on one shelf at a time.
-- **Categories:** Fiction, Science & nature and so on, filled in automatically and editable on each book.
+- **Categories:** Fiction, Science & nature and so on, one per book. Filled in automatically from library subjects, or Apple Books genres when there are none. Editable on each book.
+- **Getting around:** the header stays at the top as you scroll, with the current shelf's name under it. Opening a book blurs the others until you close it.
 - **Add a book:** search by title, author or ISBN. Tap + To read to add a result at once, or tap the book to check its details, shelf and cover first. Results you already own say which shelf they're on.
 - **Descriptions:** looked up when you open a book, and shown when you add one. Some books have none.
 - **Rating and notes:** folded away on each book. Tap to open.
@@ -26,8 +27,8 @@ On iPhone, open the live app in Safari, then Share > Add to Home Screen. The Hom
 | `sync.js` | Sync with Supabase. The two settings at the top say which project |
 | `sw.js` | Makes the app open offline |
 | `manifest.json`, `icons/` | Name and icon for the Home Screen |
-| `supabase/schema.sql` | Creates the database table and its access rules |
-| `supabase/SETUP.md` | How to set up sync from scratch |
+| `supabase/schema.sql` | Creates the database table and its access rules. Not in the GitHub repo yet |
+| `supabase/SETUP.md` | How to set up sync from scratch. Not in the GitHub repo yet |
 | `BACKLOG.md` | What's next |
 | `Backups/` | Personal library files. Never upload: this repo is public |
 
@@ -35,7 +36,7 @@ There is no build step. The files here are exactly what runs.
 
 ## Updating the live app
 
-1. Upload the changed files to the GitHub repo. If `index.html` and `sync.js` both changed, upload them together.
+1. Ask Claude to make the change and publish it to the `main` branch, or upload the changed files to the GitHub repo yourself. If `index.html` and `sync.js` both changed, upload them together.
 2. GitHub Pages publishes in about a minute. Open the app while online to get the new version.
 
 Changed an icon? Raise `VERSION` in `sw.js` too, so devices drop the saved one. An iPhone keeps the old Home Screen icon until you remove the app and add it again. That can erase the books stored in it, so sync or export a backup first.
