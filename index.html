@@ -254,10 +254,10 @@
     .book.open { margin: 0 10px; }
     .book:focus-visible { outline-offset: 3px; z-index: 1; }
     /* With a book open, every other book on the page fades and softens, more so further from it (--far, 0 to 1).
-       Scroll the cover out of view and its shelf stays faded, but sharp enough to read (.away). */
+       It stays that way however far you scroll, until the book is closed. */
     .shelves.focus .book:not(.open) { opacity: calc(0.5 - var(--far, 1) * 0.3); filter: blur(calc(0.5px + var(--far, 1) * 1.3px)); }
-    .shelves.focus .away .book:not(.open) { opacity: 0.5; filter: blur(0); }
-    .shelves.focus .book:not(.open):focus-visible { opacity: 1; filter: none; }
+    .shelves.focus.covers .book:not(.open) { filter: blur(calc(1px + var(--far, 1) * 2px)); }     /* bigger pictures need more */
+    .shelves.focus .book:not(.open):focus-visible, .shelves.focus.covers .book:not(.open):focus-visible { opacity: 1; filter: none; }
     .shelves.focus .shelf:not(.current) .shelf-head > * { opacity: 0.4; }
     /* On a wrapped shelf the cover floats over its spot, so no other book has to move. */
     .spines .wrap .book.open { width: calc(var(--w) * var(--scale) * 1px); margin: 0; overflow: visible; z-index: 2; }
@@ -1740,7 +1740,6 @@
     function fadeOthers(node) {
       const row = node?.closest(".row"), shelf = node?.closest(".shelf");
       $("shelves").classList.toggle("focus", Boolean(row));
-      document.querySelectorAll(".row").forEach((old) => { old.classList.remove("away"); old.onscroll = null; });
       document.querySelectorAll(".shelf").forEach((n) => n.classList.toggle("current", n === shelf));
       if (!row) return;
       const reach = Math.min(row.clientWidth * 0.6, 620), mid = (n) => [n.offsetLeft + n.offsetWidth / 2, n.offsetTop + n.offsetHeight / 2];
@@ -1748,12 +1747,6 @@
       [...row.children].map((n) => [n, ...mid(n)]).forEach(([n, nx, ny]) => {
         n.style.setProperty("--far", Math.min(1, Math.hypot(nx - x, ny - y) / reach).toFixed(2));
       });
-      if (row.classList.contains("wrap")) return;
-      row.onscroll = () => {
-        const box = node.getBoundingClientRect();
-        const seen = (Math.min(box.right, innerWidth) - Math.max(box.left, 0)) / (box.width || 1);
-        row.classList.toggle("away", seen < 0.3);
-      };
     }
 
     function coverWidth(node) {
