@@ -425,7 +425,7 @@
     }
     .dialog-head { position: sticky; top: 0; z-index: 1; background: var(--surface); display: flex; justify-content: space-between; align-items: center; padding: 16px 0 8px; margin-bottom: 4px; }
     .dialog-head .icon-btn { margin-right: -10px; }
-    /* On a phone, dialogs are drawers: a handle to drag down, and they rise from the bottom */
+    /* On a phone, dialogs are drawers: a handle to drag down, and they rise a little as they open */
     @media (max-width: 599px) {
       dialog { border-radius: 24px 24px 0 0; }
       .dialog-head { padding-top: 22px; touch-action: none; }
@@ -433,8 +433,9 @@
       #bookDialog:has(#lookupBox:not([hidden])) { height: 92dvh; }      /* so results don't make it jump */
     }
     @media (max-width: 599px) and (prefers-reduced-motion: no-preference) {
-      dialog[open] { animation: rise 0.35s cubic-bezier(0.23, 1, 0.32, 1); }
-      @keyframes rise { from { transform: translateY(100%); } }
+      /* A short rise only. Starting off screen makes the iPhone scroll away after the field it's about to type in. */
+      dialog[open] { animation: rise 0.25s cubic-bezier(0.23, 1, 0.32, 1); }
+      @keyframes rise { from { transform: translateY(20px); opacity: 0; } }
     }
     .dialog-head h2 { outline: none; font-size: 19px; letter-spacing: -0.015em; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -1954,7 +1955,8 @@
       fillForm(book || {});
       showForm(Boolean(book));
       $("bookDialog").showModal();
-      if (!book) $("lookup").focus();
+      $("bookDialog").scrollTop = 0;
+      if (!book) $("lookup").focus({ preventScroll: true });
     }
 
     // Two steps: search first, then the details of the book you picked.
