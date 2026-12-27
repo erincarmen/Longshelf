@@ -457,6 +457,31 @@
     .quick span, .have { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .quick[aria-pressed="true"] { background: var(--ink); color: #fff; }
     .have { flex: none; max-width: 40%; font-size: 13px; color: var(--muted); }
+    /* Pick for me: one book at a time */
+    .pick-btn svg { width: 16px; height: 16px; }
+    .pick-filters { display: flex; gap: 8px; margin-bottom: 16px; }
+    .pick-filters select { height: 40px; font-size: 16px; flex: 1; min-width: 0; }
+    .pick-cover { height: min(232px, 32dvh); display: grid; place-items: center; margin-bottom: 16px; }
+    .pick-cover > * { height: inherit; width: auto; max-width: 100%; border-radius: 2px; box-shadow: 0 0 0 1px rgba(15, 20, 25, 0.08), 0 10px 28px rgba(15, 20, 25, 0.2); }
+    .pick-cover .plain { width: 154px; padding: 14px; }
+    @media (max-height: 600px) { .pick-cover { height: 110px; margin-bottom: 10px; } .pick-cover .plain { width: 74px; padding: 6px; font-size: 8px; } .pick-cover .plain strong { font-size: 9px; } }
+    .pick-words h3 { font-size: 20px; line-height: 1.22; letter-spacing: -0.015em; text-wrap: balance; outline: none; }
+    .pick-words .about { margin: 14px 0 0; }
+    .pick-foot { position: sticky; bottom: calc(-1 * max(24px, env(safe-area-inset-bottom))); background: var(--surface); padding: 14px 0 max(24px, env(safe-area-inset-bottom)); margin: auto 0 calc(-1 * max(24px, env(safe-area-inset-bottom))); }
+    .pick-foot .actions { flex-wrap: nowrap; }
+    .pick-foot .btn { min-height: 48px; flex: 1 0 auto; font-size: 15px; white-space: nowrap; }
+    .pick-foot .btn.primary { flex: 2 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .tray { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; }
+    .tray > button, .tray > i { width: 30px; height: 45px; border-radius: 2px; overflow: hidden; flex: none; background: var(--well); }
+    .tray > span { margin-left: auto; font-size: 13px; color: var(--muted); white-space: nowrap; }
+    .small-cover { display: block; width: 100%; height: 100%; overflow: hidden; text-align: left; font-size: 5px; line-height: 1.2; padding: 3px; }
+    .small-cover:has(img) { padding: 0; }
+    .small-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    @media (max-width: 599px) { #pickDialog[open] { height: 92dvh; display: flex; flex-direction: column; } #pickDialog > * { flex: none; } }
+    .pick-done { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+    .pick-done .small-cover { height: auto; aspect-ratio: 2/3; border-radius: 2px; box-shadow: 0 0 0 1px rgba(15, 20, 25, 0.08); font-size: 13px; }
+    .pick-done .small-cover:not(:has(img)) { padding: 10px; }
+    #pickBody > h3 { font-size: 17px; outline: none; }
     /* Shapes of the results to come */
     .bone { display: block; background: var(--well); border-radius: 5px; }
     .hit .words { flex: 1; }
@@ -674,6 +699,21 @@
     </form>
   </dialog>
 
+  <dialog id="pickDialog" aria-labelledby="pickTitle">
+    <div class="dialog-head">
+      <h2 id="pickTitle" tabindex="-1" autofocus>Pick for me</h2>
+      <button class="icon-btn" type="button" aria-label="Close" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="pick-filters" id="pickFilters">
+      <select id="pickLength" aria-label="Length">
+        <option value="">Any length</option><option value="short">Under 250 pages</option><option value="medium">250 to 400 pages</option><option value="long">Over 400 pages</option><option value="unknown">Unknown length</option>
+      </select>
+      <select id="pickCategory" aria-label="Category"></select>
+    </div>
+    <div id="pickBody"></div>
+    <div class="pick-foot"><div class="tray" id="pickTray"></div><div class="actions" id="pickActions"></div></div>
+  </dialog>
+
   <dialog id="coverDialog" aria-labelledby="coverDialogTitle">
     <div class="dialog-head">
       <h2 id="coverDialogTitle" tabindex="-1" autofocus>Change cover</h2>
@@ -859,7 +899,7 @@
         publisher: String(b.publisher || ""),
         isbn: cleanIsbn(b.isbn),
         coverUrl: /^(https:\/\/|data:image\/)/i.test(url) ? url : "",
-        pageCount: Number(b.pageCount) || 260,
+        pageCount: Number(b.pageCount) > 0 ? Number(b.pageCount) : null,      // null: nobody knows
         height: Math.min(230, Math.max(160, Number(b.height) || 198)),
         status: /^[\w-]{1,80}$/.test(b.status || "") ? b.status : "queued",
         category: CATEGORIES.some((c) => c.id === b.category) ? b.category : "",
@@ -1214,7 +1254,7 @@
       const todo = books.filter((b) => needsCover(b, retryAll));
       if (!todo.length && !books.some((b) => b.coverWeak)) {
         if (retryAll) toast("Every book already has a cover.");
-        findCategories();
+        findCategories().then(checkPages);
         return;
       }
       finding = true;
@@ -1292,7 +1332,7 @@
       else if (missing && hadTrouble.size && !done.size) toast("Couldn't reach the cover sources.", "Try again", () => findCovers(true));
       else if (missing) toast(`Found ${plural(done.size, "cover")}. ${missing} still missing.`, "Show", () => setFilter("missing"));
       if (findAgain) { findAgain = false; findCovers(); }
-      else findCategories();
+      else findCategories().then(checkPages);
     }
 
     /* Categories come from the same places as covers: library tags first, then Apple Books genres. */
@@ -1365,6 +1405,43 @@
       saveBooks(); refresh();
     }
 
+    /* Page counts. The app used to write 260 when it didn't know, so every unchecked 260 is looked up once:
+       a real count is kept, and the rest go blank. pagesChecked marks a count that's settled. */
+    const realPages = (n) => (n > 0 ? { pagesChecked: true } : {});
+    const opened = Date.now();
+    let counting = false;
+    async function checkPages() {
+      const need = () => books.filter((b) => !b.pagesChecked && (!b.pageCount || b.pageCount === 260) && !isUntouchedSample(b));
+      if (counting || !need().length) return;
+      counting = true;
+      await wait(Math.max(0, opened + 10000 - Date.now()));     // let sync bring in newer edits first
+      const settle = (id, n) => {
+        const book = getBook(id);
+        if (!book || book.pagesChecked) return;
+        book.pageCount = n > 0 && n <= 5000 ? n : null;
+        book.pagesChecked = true;
+      };
+      try {
+        const withIsbn = need().filter((b) => b.isbn);
+        for (let i = 0; i < withIsbn.length; i += 40) {
+          const part = withIsbn.slice(i, i + 40);
+          const data = await getJson(`${OL}/api/books?bibkeys=${part.map((b) => `ISBN:${b.isbn}`).join(",")}&format=json&jscmd=data`);
+          for (const b of part) { const n = Number(data[`ISBN:${b.isbn}`]?.number_of_pages); if (n > 0) settle(b.id, n); }
+        }
+        for (const b of need()) {
+          const params = new URLSearchParams({ title: mainTitle(b.title), author: lastName(b.author), fields: "title,author_name,number_of_pages_median", limit: "5" });
+          const hit = ((await getJson(`${OL}/search.json?${params}`)).docs || [])
+            .find((d) => d.number_of_pages_median > 0 && matchScore(b, d.title, (d.author_name || []).join(" ")) >= 3);
+          settle(b.id, hit?.number_of_pages_median);
+          await wait(500);
+        }
+      } catch { /* offline: the rest wait for next time */ }
+      counting = false;
+      saveBooks();
+      refresh();
+    }
+
+    const pagesText = (b) => (b.pageCount ? plural(b.pageCount, "page") : "– pages");
     const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
     /* =====================================================================
@@ -1380,12 +1457,13 @@
         title: (a, b) => bare(a.title).localeCompare(bare(b.title)),
         author: (a, b) => surname(a.author).localeCompare(surname(b.author)) || bare(a.title).localeCompare(bare(b.title)),
         rating: (a, b) => b.rating - a.rating,
+        pages: (a, b) => (a.pageCount || Infinity) - (b.pageCount || Infinity) || 0,      // shortest first, unknown last
         color: (a, b) => hueOrder(a.spineColor) - hueOrder(b.spineColor)
       }[prefs.sort];
       return by ? list.sort(by) : list;
     }
 
-    const SORTS = [["added", "Date added"], ["title", "Title"], ["author", "Author"], ["rating", "Rating"], ["color", "Color"]];
+    const SORTS = [["added", "Date added"], ["title", "Title"], ["author", "Author"], ["rating", "Rating"], ["pages", "Page count"], ["color", "Color"]];
 
     function render() {
       if (["missing", "none"].includes(prefs.filter) && !books.some(inFilter)) prefs.filter = "all";
@@ -1471,12 +1549,134 @@
           now.querySelector(".more").focus({ preventScroll: true });
           if (now.getBoundingClientRect().top < chrome()) now.scrollIntoView();
         };
+        if (id === "queued") {
+          const pick = el("button", "btn quiet pick-btn", "Pick for me");
+          pick.type = "button";
+          pick.insertAdjacentHTML("afterbegin", ICON("M4 7h3c5 0 5 10 10 10h3m0 0-3-3m3 3-3 3M4 17h3c2 0 3.2-1.6 4.2-3.5M13 9c1-1.3 2.300-2 4-2h3m0 0-3-3m3 3-3 3"));
+          pick.onclick = openPicker;
+          head.append(pick);
+        }
         head.append(more);
       }
       const row = el("div", "row" + (wrap ? " wrap" : ""));
       row.append(...list.map(bookButton));
       node.append(row);
       return node;
+    }
+
+    /* Pick for me: random books from the queue, one at a time. The ones you like move to Up next,
+       a shelf that exists only once something is on it. */
+    const NEXT = "next", GOAL = 5;
+    let picks = [], passed = new Set(), pickId = null, lastKind = null;
+    const inQueue = (b) => shelfOf(b) === "queued";
+    const nextShelf = () => (shelfData.items[NEXT]?.gone ? null : shelfData.items[NEXT]);
+    const nextLabel = () => nextShelf()?.label || "Up next";
+
+    function openPicker() {
+      closeDetail(false);
+      picks = [];
+      passed = new Set();
+      pickId = lastKind = null;
+      const kinds = new Set(books.filter(inQueue).map((b) => b.category));
+      $("pickCategory").replaceChildren(new Option("Any category", ""), ...CATEGORIES.filter((c) => kinds.has(c.id)).map((c) => new Option(c.label, c.id)));
+      $("pickCategory").value = kinds.has(prefs.filter) ? prefs.filter : "";      // start from the category you're looking at
+      $("pickLength").value = "";
+      $("pickDialog").showModal();
+      showPick();
+    }
+    const lengthOf = (b) => (!b.pageCount ? "unknown" : b.pageCount < 250 ? "short" : b.pageCount <= 400 ? "medium" : "long");
+    function nextPick() {
+      const size = $("pickLength").value, kind = $("pickCategory").value;
+      const fits = books.filter((b) => inQueue(b) && !passed.has(b.id) && (!kind || b.category === kind) && (!size || lengthOf(b) === size));
+      const current = fits.find((b) => b.id === pickId);
+      if (current) return current;
+      const fresh = fits.filter((b) => b.category !== lastKind), pool = fresh.length ? fresh : fits;    // not the same category twice running
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+    function moveBook(book, id) {
+      if (id === NEXT && !nextShelf()) {
+        shelfData.items[NEXT] = { label: "Up next", t: Date.now() };
+        const order = shelfData.order.filter((x) => x !== NEXT);
+        order.splice(order.indexOf("queued"), 0, NEXT);
+        shelfData.order = order;
+        shelfData.orderT = Date.now();
+        saveShelves();
+      }
+      book.status = id;
+      saveBooks();
+      refresh();
+    }
+
+    function showPick(done = false) {
+      const button = (label, className, act) => {
+        const b = el("button", className, label);
+        b.type = "button";
+        b.onclick = act;
+        return b;
+      };
+      picks = picks.filter(getBook);
+      $("pickFilters").hidden = $("pickTray").hidden = done;
+      const body = $("pickBody"), actions = $("pickActions");
+      $("pickDialog").scrollTop = 0;
+      if (done) {
+        const title = el("h3", "", `${plural(picks.length, "book")} waiting in ${nextLabel()}`), row = el("div", "pick-done");
+        row.append(...picks.map((id) => smallCover(getBook(id))));
+        body.replaceChildren(title, row);
+        actions.replaceChildren(button("Keep going", "btn", () => showPick()), button("Done", "btn primary", () => $("pickDialog").close()));
+        return focusPick(title);
+      }
+
+      $("pickTray").replaceChildren(...picks.slice(-6).map((id) => {
+        const book = getBook(id), b = button("", "", () => { picks = picks.filter((p) => p !== id); moveBook(book, "queued"); showPick(); });
+        b.setAttribute("aria-label", `Put ${book.title} back in ${shelfData.items.queued.label}`);
+        b.append(smallCover(book));
+        return b;
+      }), ...Array.from({ length: Math.max(0, GOAL - picks.length) }, () => el("i")),
+        el("span", "", picks.length > GOAL ? `${picks.length} picked` : `${picks.length} of ${GOAL} picked`));
+
+      const book = nextPick();
+      pickId = book?.id || null;
+      if (!book) {
+        const left = passed.size > 0;
+        const title = el("h3", "", left ? "That's all of them" : "Nothing fits");
+        body.replaceChildren(title, el("p", "meta", left ? "You've seen every book that fits. Change the filters, or go through the skipped ones again." : "Try a different length or category."));
+        actions.replaceChildren(...(left ? [button("Show skipped", "btn", () => { passed.clear(); showPick(); })] : []), button("Done", "btn primary", () => $("pickDialog").close()));
+        return focusPick(title);
+      }
+      const cover = el("div", "pick-cover"), words = el("div", "pick-words"), title = el("h3", "", book.title);
+      const kind = CATEGORIES.find((c) => c.id === book.category)?.label;
+      const box = el("div", "about"), text = el("p", "short waiting"), more = button("More", "btn quiet", () => { more.textContent = text.classList.toggle("short") ? "More" : "Less"; });
+      const plain = () => cover.replaceChildren(coverFace({ ...book, coverUrl: "" }).firstChild);
+      cover.style.setProperty("--spine", book.spineColor);
+      cover.style.setProperty("--spine-ink", book.textColor);
+      if (hasCover(book)) cover.append(coverImage(book, "L", plain)); else plain();
+      more.hidden = true;
+      box.append(text, more);
+      words.append(title, el("p", "", book.author), el("p", "meta", [pagesText(book), kind].filter(Boolean).join(", ")), box);
+      body.replaceChildren(cover, words);
+      text.textContent = "Looking for a description…";
+      aboutFor(book, () => pickId === book.id && text.isConnected).then((found) => {
+        if (!text.isConnected) return;
+        box.hidden = !found;
+        text.textContent = found;
+        text.classList.remove("waiting");
+        more.hidden = text.scrollHeight <= text.clientHeight + 2;
+      });
+      actions.replaceChildren(
+        button("Skip", "btn", () => { passed.add(book.id); lastKind = book.category; showPick(); }),
+        button(`Add to ${nextLabel()}`, "btn primary", () => { picks.push(book.id); lastKind = book.category; moveBook(book, NEXT); showPick(picks.length === GOAL); }));
+      focusPick(title);
+    }
+    function focusPick(title) {      // so a screen reader reads out each new book
+      title.tabIndex = -1;
+      title.focus({ preventScroll: true });
+    }
+    function smallCover(book) {
+      const box = el("span", "small-cover");
+      box.style.background = book.spineColor;
+      if (hasCover(book)) box.append(coverImage(book, "M", () => {}));
+      else { box.style.color = book.textColor; box.append(mainTitle(book.title)); }
+      return box;
     }
 
     // The same shelf buttons in a book's details and in Add book.
@@ -1588,7 +1788,7 @@
     function paint(node, book) {
       const h = hash(book.title);
       const height = book.height + (h % 13) - 6;     // real shelves are never perfectly level
-      const width = Math.round(Math.max(17, Math.min(46, 11 + book.pageCount * 0.052)));
+      const width = Math.round(Math.max(17, Math.min(46, 11 + (book.pageCount || 260) * 0.052)));
       const title = mainTitle(book.title);
       const ratio = Math.max(0.5, Math.min(1.1, hasCover(book) && book.coverRatio || 0.66));
       const art = hasCover(book) && h % 3 === 0 && title.length <= 20;
@@ -1831,7 +2031,7 @@
       $("detailCover").replaceChildren(...(hasCover(book) ? [coverImage(book, "M", () => {})] : []));
       $("detailTitle").textContent = book.title;
       $("detailAuthor").textContent = book.author;
-      $("detailMeta").textContent = [`${book.pageCount} pages`, book.publisher, book.isbn && `ISBN\u00a0${book.isbn}`].filter(Boolean).join(", ");
+      $("detailMeta").textContent = [pagesText(book), book.publisher, book.isbn && `ISBN\u00a0${book.isbn}`].filter(Boolean).join(", ");
       $("changeCoverLabel").textContent = hasCover(book) ? "Change cover" : "Add cover";
 
       fillShelfPicker($("detailStatus"), shelfOf(book), (id) => {
@@ -1888,6 +2088,19 @@
       if (p.classList.contains("short")) $("aboutMore").hidden = p.classList.contains("waiting") || p.scrollHeight <= p.clientHeight + 2;
     }
     new ResizeObserver(fitAbout).observe($("aboutText"));
+
+    // A book's description, from this device or looked up. still() says whether anyone is waiting for it.
+    async function aboutFor(book, still) {
+      const known = about[book.id];
+      if (known && (known.text || Date.now() - known.at < 30 * 24 * 60 * 60 * 1000)) return known.text;
+      await wait(500);
+      if (!still()) return "";                         // skipped past it, so don't hold up the next lookup
+      try {
+        const text = await findAbout(book);
+        if (getBook(book.id)) keepAbout(book.id, text);
+        return text;
+      } catch { return ""; }
+    }
 
     let aboutId = null;          // whose description is on screen
     async function showAbout(book) {
@@ -2084,7 +2297,7 @@
           books = books.filter((x) => x.id !== added);
           added = "";
         } else {
-          const { coverUrl, ...rest } = fields, book = cleanBook({ ...rest, status: "queued" });
+          const { coverUrl, ...rest } = fields, book = cleanBook({ ...rest, ...realPages(rest.pageCount), status: "queued" });
           added = book.id;
           books.unshift(book);
           (coverUrl ? chooseCover(book.id, coverUrl).catch(() => {}) : Promise.resolve()).then(() => findCovers());
@@ -2285,7 +2498,7 @@
         const book = cleanBook({
           title, author, isbn, status, notes, publisher: col("publisher"),
           pageCount: parseInt(col("number of pages"), 10), rating: parseInt(col("my rating"), 10),
-          height: trimHeight("", col("binding")) || 198
+          height: trimHeight("", col("binding")) || 198, ...realPages(parseInt(col("number of pages"), 10))
         });
         fresh.push(book);
         if (isbn) byIsbn.set(isbn, book);
@@ -2394,6 +2607,7 @@
     });
     ["menu", "bookMenu"].forEach((id) => $(id).addEventListener("click", () => $(id).hidePopover()));
     $("addBtn").onclick = () => openBookDialog();
+    $("pickLength").onchange = $("pickCategory").onchange = () => showPick();
     $("shelvesBtn").onclick = () => { closeDetail(false); openShelves(); };
     $("newShelfForm").onsubmit = (e) => {
       e.preventDefault();
@@ -2477,7 +2691,7 @@
       e.preventDefault();
       const fields = {
         title: $("fTitle").value.trim(), author: $("fAuthor").value.trim(), publisher: $("fPublisher").value.trim(),
-        isbn: cleanIsbn($("fIsbn").value), pageCount: Number($("fPages").value) || 260, height: Number($("fHeight").value),
+        isbn: cleanIsbn($("fIsbn").value), pageCount: Number($("fPages").value) || null, height: Number($("fHeight").value),
         category: $("fCategory").value
       };
       if (!fields.title || !fields.author) return;
@@ -2486,11 +2700,13 @@
       if (editingId) {
         const book = getBook(editingId);
         const changed = ["title", "author", "isbn"].some((k) => book[k] !== fields[k]);
+        if (fields.pageCount !== book.pageCount) book.pagesChecked = true;          // you set it, so leave it be
+        else if (changed && !book.pageCount) delete book.pagesChecked;
         Object.assign(book, fields);
         if (changed) { delete about[book.id]; aboutId = null; }
         if (changed && book.coverState === "missing") delete book.coverState;   // new details, worth another look
       } else {
-        const book = cleanBook({ ...fields, status: formStatus });
+        const book = cleanBook({ ...fields, ...realPages(fields.pageCount), status: formStatus });
         id = book.id;
         books.unshift(book);
         if (formAbout) keepAbout(id, formAbout);
