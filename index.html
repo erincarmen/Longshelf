@@ -253,13 +253,18 @@
     .book.open, .covers .book { width: calc(var(--h) * var(--scale) * var(--ratio) * 1px); }
     .book.open { margin: 0 10px; }
     .book:focus-visible { outline-offset: 3px; z-index: 1; }
-    /* With a book open, the others fade the further they are from it. --dim eases off as you scroll away. */
-    .row.dim .book:not(.open) { opacity: calc(1 - var(--far, 0) * var(--dim, 1) * 0.68); }
+    /* With a book open, every other book on the page fades and softens, more so further from it (--far, 0 to 1).
+       Scroll the cover out of view and its shelf stays faded, but sharp enough to read (.away). */
+    .shelves.focus .book:not(.open) { opacity: calc(0.5 - var(--far, 1) * 0.3); filter: blur(calc(0.5px + var(--far, 1) * 1.3px)); }
+    .shelves.focus .away .book:not(.open) { opacity: 0.5; filter: blur(0); }
+    .shelves.focus .book:not(.open):focus-visible { opacity: 1; filter: none; }
+    .shelves.focus .shelf:not(.current) .shelf-head > * { opacity: 0.4; }
     /* On a wrapped shelf the cover floats over its spot, so no other book has to move. */
     .spines .wrap .book.open { width: calc(var(--w) * var(--scale) * 1px); margin: 0; overflow: visible; z-index: 2; }
     .spines .wrap .book .face { left: 50%; right: auto; width: calc(var(--h) * var(--scale) * var(--ratio) * 1px); translate: calc(-50% + var(--shift, 0px)) 0; pointer-events: none; }
     .spines .wrap .book.open .face { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 14px 40px rgba(15, 20, 25, 0.35); }
     .spines .wrap .book:not(.open) .face { display: none; }
+    .spines .wrap .book.open::after { display: none; }      /* the spine's edge would show through the cover */
 
     .spine {
       position: absolute;
@@ -303,8 +308,9 @@
     .plain strong { font-size: 14px; line-height: 1.2; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; }
 
     @media (prefers-reduced-motion: no-preference) {
-      .book { transition: opacity 0.35s ease-out; }
-      .shelves:not(.covers) .book { transition: width 0.55s var(--glide), margin 0.55s var(--glide), opacity 0.35s ease-out; }
+      .book { transition: opacity 0.35s ease-out, filter 0.35s ease-out; }
+      .shelf-head > * { transition: opacity 0.35s ease-out; }
+      .shelves:not(.covers) .book { transition: width 0.55s var(--glide), margin 0.55s var(--glide), opacity 0.35s ease-out, filter 0.35s ease-out; }
       .shelves:not(.covers) :is(.spine, .face) { transition: opacity 0.25s ease-out; }
       .btn, .icon-btn { transition: scale 0.15s ease-out; }
       .btn:active, .icon-btn:active { scale: 0.96; }
@@ -1730,24 +1736,24 @@
       }
     }
 
-    // The fade belongs to the books, so it travels with the shelf. As the open cover leaves the screen, the rest come back.
+    // Fade everything but the open book, so it's clear which one the text belongs to.
     function fadeOthers(node) {
-      const row = node?.closest(".row");
-      document.querySelectorAll(".row.dim").forEach((old) => { if (old !== row) { old.classList.remove("dim"); old.onscroll = null; } });
+      const row = node?.closest(".row"), shelf = node?.closest(".shelf");
+      $("shelves").classList.toggle("focus", Boolean(row));
+      document.querySelectorAll(".row").forEach((old) => { old.classList.remove("away"); old.onscroll = null; });
+      document.querySelectorAll(".shelf").forEach((n) => n.classList.toggle("current", n === shelf));
       if (!row) return;
       const reach = Math.min(row.clientWidth * 0.6, 620), mid = (n) => [n.offsetLeft + n.offsetWidth / 2, n.offsetTop + n.offsetHeight / 2];
       const [x, y] = mid(node);
       [...row.children].map((n) => [n, ...mid(n)]).forEach(([n, nx, ny]) => {
         n.style.setProperty("--far", Math.min(1, Math.hypot(nx - x, ny - y) / reach).toFixed(2));
       });
-      row.classList.add("dim");
-      const ease = () => {
+      if (row.classList.contains("wrap")) return;
+      row.onscroll = () => {
         const box = node.getBoundingClientRect();
         const seen = (Math.min(box.right, innerWidth) - Math.max(box.left, 0)) / (box.width || 1);
-        row.style.setProperty("--dim", Math.max(0, Math.min(1, seen)).toFixed(2));
+        row.classList.toggle("away", seen < 0.3);
       };
-      row.onscroll = row.classList.contains("wrap") ? null : ease;
-      row.style.setProperty("--dim", "1");
     }
 
     function coverWidth(node) {
