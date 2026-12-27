@@ -1,6 +1,6 @@
 # Long Shelf
 
-A personal reading shelf that runs in the browser. Books stand as spines or covers, and open in place to show details, ratings and notes.
+A personal reading shelf that runs in the browser. Books stand as spines or covers, and open in place to show a description and details.
 
 **Live app:** https://erincarmen.github.io/Longshelf/ (the capital L matters)
 
@@ -9,8 +9,10 @@ A personal reading shelf that runs in the browser. Books stand as spines or cove
 - **Shelves:** To read, Reading, Read and Did not finish, plus any you add. Edit shelves sets their names and order. A book sits on one shelf at a time.
 - **Categories:** Fiction, Science & nature and so on, filled in automatically and editable on each book.
 - **Add a book:** search by title, author or ISBN, check the details, change the cover if needed.
+- **Descriptions:** looked up when you open a book, and shown when you add one. Some books have none.
+- **Rating and notes:** folded away on each book. Tap to open.
 - **Covers:** found automatically. Change cover lets you pick another, paste a link or use a photo.
-- **Import and export:** Goodreads `.csv` in, Long Shelf backup `.json` in and out. Importing a backup replaces the shelf. Importing from Goodreads only adds books you don't have.
+- **Import and export:** Goodreads `.csv` in, Long Shelf backup `.json` in and out. Importing a backup replaces the shelf. Importing from Goodreads only adds books you don't have. On the iPhone Home Screen app, export opens the share sheet: pick Save to Files.
 - **Offline:** opens without a connection once you've visited it.
 - **Sync:** sign in on each device to keep them the same.
 
@@ -42,7 +44,7 @@ There is no build step. The files here are exactly what runs.
 - **Two devices change the same book:** the newest edit wins. Notes from both are kept.
 - **Access:** each signed-in person can reach only their own rows. Signed-out visitors get nothing. The key in `sync.js` is the publishable one and is meant to be public. The secret key must never go in a file here. Whoever owns the Supabase project can see everyone's books and notes in its dashboard.
 - **Accounts:** sign-ups are off. The project owner adds people in Supabase.
-- **Book data:** Open Library first, then Apple Books.
+- **Book data:** Open Library first, then Apple Books. Descriptions try Apple Books first.
 
 ### Don't change these names
 
@@ -53,5 +55,6 @@ They are where saved data lives. Renaming one makes that data seem to disappear.
 | `spine_note_shelf_v1` | Books (the app's old name, kept on purpose) |
 | `spine_note_prefs_v1` | View, sort and category choice |
 | `long_shelf_shelves_v1` | Shelf names and order |
+| `long_shelf_about_v1` | Descriptions. Safe to lose: they are looked up again, and they don't sync or export |
 | `long_shelf_sync_v1`, `long_shelf_auth_v1` | Sync record and sign-in |
 | `_shelves` | The row in the Supabase `books` table that carries the shelves |

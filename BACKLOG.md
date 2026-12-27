@@ -18,7 +18,7 @@
 
 ## Known limits
 
-- Automatic categories and covers are sometimes wrong. Both can be changed on the book.
+- Automatic categories and covers are sometimes wrong. Both can be changed on the book. Descriptions can be missing or come from another edition.
 - Two devices adding or editing offline merge the next time each one is online.
 
 ## Done
