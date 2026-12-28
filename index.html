@@ -1333,7 +1333,8 @@
     }
 
     // Load the image first. Only a cover that really loads gets saved.
-    async function applyCover(id, url, guess = false) {
+    // by "hand" is final. by "app" only fills a gap or improves a weak find, and never touches what you chose.
+    async function applyCover(id, url, guess = false, by = "app") {
       let colors = null, blank = false;
       try {
         const img = await loadImage(sized(url, "M"));
@@ -1344,18 +1345,20 @@
       } catch (err) {
         await loadImage(url, false);   // host blocks color reading; the cover itself may still work
       }
-      const book = getBook(id);
+      const book = getBook(id);               // looked up now: it may have changed while the image loaded
       if (!book) return;
+      if (by === "app" && (book.coverPicked || (hasCover(book) && !book.coverWeak))) return;
       Object.assign(book, { coverUrl: url, coverState: "ok" }, colors);
       delete book.coverCheckedAt;
-      if (guess || blank) book.coverWeak = true; else delete book.coverWeak;
+      if (by === "hand") book.coverPicked = Date.now();
+      if (by === "app" && (guess || blank)) book.coverWeak = true; else delete book.coverWeak;
       broken.delete(id);
       saveBooks();
       repaint(book);
     }
 
     function needsCover(book, retryAll) {
-      if (broken.has(book.id)) return retryAll;
+      if (broken.has(book.id)) return retryAll && !book.coverPicked;
       if (book.coverState === "ok") return false;
       if (book.coverState === "missing") return retryAll || Date.now() - (book.coverCheckedAt || 0) > WEEK;
       return true;
@@ -1451,7 +1454,7 @@
     let sorting = false;
     async function findCategories() {
       const MONTH = 30 * 24 * 60 * 60 * 1000;
-      const need = () => books.filter((b) => !b.category && Date.now() - (b.categoryCheckedAt || 0) > MONTH);
+      const need = () => books.filter((b) => !b.category && !b.categoryPicked && Date.now() - (b.categoryCheckedAt || 0) > MONTH);
       if (sorting || finding || !need().length) return;
       sorting = true;
       const total = need().length, trouble = new Set(), tried = new Set();
@@ -1465,7 +1468,7 @@
       const looked = new Map(), step = (book, n) => { looked.set(book.id, n); tick(); };
       const put = (id, category) => {
         const book = getBook(id);
-        if (book && !book.category && category) { book.category = category; delete book.categoryCheckedAt; tick(); }
+        if (book && !book.category && !book.categoryPicked && category) { book.category = category; delete book.categoryCheckedAt; tick(); }
       };
       tick();
 
@@ -2367,6 +2370,7 @@
       fillCategories("detailCategory", "No category", categoryOf(book));
       $("detailCategory").onchange = (e) => {
         book.category = e.target.value;
+        book.categoryPicked = Date.now();
         saveBooks();
         shelfIsStale = true;
         renderTabs();
@@ -2496,12 +2500,13 @@
       $("fPublisher").value = book.publisher || "";
       $("fIsbn").value = book.isbn || "";
       fillCategories("fCategory", "Automatic", categoryOf(book));
+      formCategory = $("fCategory").value;
       const h = book.height || 198;
       $("fHeight").value = String(h <= 190 ? 182 : h >= 206 ? 214 : 198);
       setFormStatus("queued");
       setPreview(book.id ? (hasCover(book) ? book.coverUrl : "") : book.coverUrl || "");
     }
-    let formAbout = "";
+    let formAbout = "", formCategory = "";      // the category the form opened with
     async function previewAbout() {
       const ticket = lookupTicket;
       try {
@@ -2716,11 +2721,8 @@
       }
     }
     async function chooseCover(id, url) {        // your pick is final: no automatic swaps later
-      await applyCover(id, url);
-      if (!getBook(id)) return;
-      delete getBook(id).coverWeak;
-      saveBooks();
-      if (openId === id) fillDetail(getBook(id));
+      await applyCover(id, url, false, "hand");
+      if (openId === id && getBook(id)) fillDetail(getBook(id));
     }
 
     async function shrinkPhoto(file) {   // keep photos small: browser storage tops out around 5 MB
@@ -3053,11 +3055,14 @@
         const changed = ["title", "author", "isbn"].some((k) => book[k] !== fields[k]);
         if (fields.pageCount !== book.pageCount) book.pagesChecked = true;          // you set it, so leave it be
         else if (changed && !book.pageCount) delete book.pagesChecked;
+        if (fields.category !== categoryOf(book)) {
+          if (fields.category) book.categoryPicked = Date.now(); else delete book.categoryPicked;      // blank means Automatic
+        } else fields.category = book.category;
         Object.assign(book, fields);
         if (changed) { delete about[book.id]; aboutId = null; }
         if (changed && book.coverState === "missing") delete book.coverState;   // new details, worth another look
       } else {
-        const book = cleanBook({ ...fields, ...realPages(fields.pageCount), status: formStatus });
+        const book = cleanBook({ ...fields, ...realPages(fields.pageCount), ...(fields.category && fields.category !== formCategory ? { categoryPicked: Date.now() } : {}), status: formStatus });
         id = book.id;
         books.unshift(book);
         if (formAbout) keepAbout(id, formAbout);
@@ -3128,7 +3133,8 @@
     });
 
     render();
-    findCovers();
+    // Sync first, so the app never "improves" a cover you've already changed on another device.
+    Promise.race([Promise.resolve(window.LongShelfSync?.ready), wait(8000)]).then(() => findCovers());
 
     // Lets the app open offline. Skipped when index.html is opened straight from a folder.
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {

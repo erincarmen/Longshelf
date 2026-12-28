@@ -14,7 +14,7 @@ A personal reading shelf that runs in the browser. Books stand as spines or cove
 - **Page counts:** looked up automatically. A dash means nobody knows. Sort by page count puts the shortest first.
 - **Descriptions:** looked up when you open a book, and shown when you add one. Some books have none.
 - **Rating and notes:** folded away on each book. Tap to open.
-- **Covers:** found automatically. Change cover, in the open book's … menu, lets you pick another, paste a link or use a photo.
+- **Covers:** found automatically. Change cover, in the open book's … menu, lets you pick another, paste a link or use a photo. A cover you pick is kept on every device: automatic searches never replace it.
 - **Import and export:** Goodreads `.csv` in, Long Shelf backup `.json` in and out. Importing a backup replaces the shelf. Importing from Goodreads only adds books you don't have. On the iPhone Home Screen app, export opens the share sheet: pick Save to Files.
 - **Offline:** opens without a connection once you've visited it.
 - **Sync:** sign in on each device to keep them the same.

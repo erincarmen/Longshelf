@@ -13,8 +13,9 @@
 
   const STATE_KEY = "long_shelf_sync_v1";   // what this device last saw in the cloud
   const AUTH_KEY = "long_shelf_auth_v1";    // your sign-in, kept by the Supabase library
-  const COVER = ["coverUrl", "coverRatio", "coverState", "coverCheckedAt", "coverWeak", "spineColor", "bandColor", "textColor",
-    "category", "categoryCheckedAt"];
+  const ART = ["coverUrl", "coverRatio", "coverState", "coverCheckedAt", "coverWeak", "coverPicked", "spineColor", "bandColor", "textColor"];
+  const KIND = ["category", "categoryCheckedAt", "categoryPicked"];
+  const COVER = [...ART, ...KIND];
 
   const SHELVES = "_shelves";               // your shelf names and order travel as one extra row beside the books
 
@@ -131,19 +132,31 @@
       if (m[k] === t[k]) return "same";
       if (known && m[k] === known[k]) return "theirs";    // only the cloud changed
       if (known && t[k] === known[k]) return "mine";      // only this device changed
-      if (k === "cover" && coverScore(mine) !== coverScore(theirs)) return coverScore(mine) > coverScore(theirs) ? "mine" : "theirs";
+      return "both";
+    };
+    const newest = (k) => {
       return edit[k]?.t && edit[k].t + offset > (editedAt?.[k] || 0) ? "mine" : "theirs";   // newest edit
     };
     const take = (isPart) => {
       for (const k of Object.keys(mine)) if (isPart(k)) delete mine[k];
       for (const k of Object.keys(theirs)) if (isPart(k)) mine[k] = theirs[k];
     };
-    if (winner("core") === "theirs") {
+    const core = winner("core"), cover = winner("cover");
+    if (core === "theirs" || (core === "both" && newest("core") === "theirs")) {
       const rating = mine.rating;
       take((k) => k !== "id" && k !== "notes" && !COVER.includes(k));
       if (!known && !mine.rating && rating) mine.rating = rating;
     }
-    if (winner("cover") === "theirs") take((k) => COVER.includes(k));
+    if (cover === "theirs") take((k) => COVER.includes(k));
+    if (cover === "both") {
+      // Settle the picture and the category apart. What you chose by hand beats anything the app found,
+      // however late the app found it. Between two choices, the later one wins.
+      const more = (a, b) => (a === b ? "" : a > b ? "mine" : "theirs");
+      const art = more(mine.coverPicked || 0, theirs.coverPicked || 0) || more(coverScore(mine), coverScore(theirs)) || newest("cover");
+      const kind = more(mine.categoryPicked || 0, theirs.categoryPicked || 0) || more(mine.category ? 1 : 0, theirs.category ? 1 : 0) || newest("cover");
+      if (art === "theirs") take((k) => ART.includes(k));
+      if (kind === "theirs") take((k) => KIND.includes(k));
+    }
 
     // Notes: keep everything either side added, drop only what one side deleted after both had it.
     const had = new Set(known?.notes), mineBy = new Map((mine.notes || []).map((n) => [noteKey(n), n]));
@@ -544,7 +557,7 @@
       if (e.key === STATE_KEY) state = readState();
     });
 
-    if (hasSignIn()) syncNow();
+    if (hasSignIn()) window.LongShelfSync.ready = syncNow();      // the app waits for this before looking for covers
     else setStatus({ state: "signed-out", message: "Not signed in on this device." });
     return true;
   }
